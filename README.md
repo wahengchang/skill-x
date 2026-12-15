@@ -31,6 +31,14 @@ npx skills update -g ai-x
 
 直接使用 CLI 前，若已有同名 skills，先核對安裝來源。每台機器的同一個 skill 使用一種更新方式。
 
+## 兩台 Mac 自動同步
+
+Mini 上的 Orca bot 負責更新本機，並透過已配對的 Orca runtime 在 M2 安裝同一個 GitHub `main` 提交。GitHub Actions 使用 repo secret `ORCA_SKILL_SYNC_WEBHOOK_URL` 喚醒 bot。Orca 每五分鐘檢查兩台是否仍有版本待部署。
+
+兩台各自把審查過的 `scripts/install.sh` 和 `scripts/sync-host.sh` 安裝到 `~/Library/Application Support/skill-x/bin/`，Mini 同時安裝 `scripts/sync.mjs`。首次取得全域部署授權後，在 Mini 從該目錄執行 `./sync-host.sh --run --adopt`。後續使用 `./sync-host.sh --run`。詳細部署結果記在 Mini 的 `~/Library/Application Support/skill-x/sync.log`。
+
+已納管副本以 GitHub `main` 為準。公開清單和套件目錄同時移除的 skill 會從兩台解除安裝。會影響同步腳本本身的變更，請在審查後更新兩台的 `bin/` 副本。
+
 ## 授權
 
 `crew-x` 隨附[原始 MIT 授權及署名](skills/crew-x/references/LICENSE.md)。其餘內容暫無額外授權聲明。

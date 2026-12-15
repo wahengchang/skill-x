@@ -1,0 +1,48 @@
+name: Wake Skill Sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Notify Orca
+        env:
+          SKILL_SYNC_WEBHOOK: ${{ secrets.ORCA_SKILL_SYNC_WEBHOOK_URL }}
+        shell: bash
+        run: |
+          if [[ -z "$SKILL_SYNC_WEBHOOK" ]]; then
+            echo "::notice::The Orca webhook is awaiting configuration."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          url = os.environ["SKILL_SYNC_WEBHOOK"]
+          if urllib.parse.urlsplit(url).scheme != "https":
+              raise SystemExit("The Orca webhook must be an HTTPS URL.")
+          request = urllib.request.Request(
+              url, b'{}', {"Content-Type": "application/json"}, method="POST"
+          )
+          try:
+              with urllib.request.build_opener(NoRedirect).open(request, timeout=20) as response:
+                  print(f"Orca accepted the wake request (HTTP {response.status}).")
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f"Orca rejected the wake request (HTTP {error.code}).")
+          except (urllib.error.URLError, TimeoutError, ValueError):
+              raise SystemExit("Could not reach the Orca webhook.")
+          PY
