@@ -1,0 +1,7 @@
+interface:
+  display_name: "crew-x"
+  short_description: "Arena、EXP、Spike、Roleplay、明確呼叫的 Court；自動建立工作單並直接派工，必要時才詢問"
+  default_prompt: "使用 $crew-x 依已明確任務和既有授權形成有界工作單，核對實際 Session 能力後立即派工；只在必要權限、資訊或重大變更缺失時提問。"
+
+policy:
+  allow_implicit_invocation: true
