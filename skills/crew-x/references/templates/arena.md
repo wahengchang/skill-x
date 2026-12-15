@@ -1,5 +1,34 @@
 # Arena（競賽式提案）
 
+```text
+Default: 2 candidate workers + 0-1 Judge
+
+                 Controller sets brief and rubric
+                                 |
+           +---------------------+---------------------+
+           v                     v                     v
+      W1 proposes           W2 proposes           W3 proposes
+                                                   (optional)
+           |                     |                     |
+           +---------------------+---------------------+
+                                 v
+                         Freeze candidates
+                                 |
+                +----------------+----------------+
+                v                                 v
+        Controller scores              J1 scores all candidates
+                                             (if enabled)
+                |                                 |
+                +----------------+----------------+
+                                 v
+                       Controller picks base
+                                 |
+                 Original winner grafts if enabled
+                    and within the revision budget
+                                 |
+                       Controller verifies
+```
+
 適用於比較獨立方案、選 base 並整合優點，交付可驗證的成果。流程：Frame → Fan out → all 匯合 → Cross-judge → Pick → Graft → Verify。
 
 預設 W1、W2 各提一份候選；Controller 評選，獲選 base 的原 worker 整合。Judge 是獨立唯讀評審，啟用條件見 Phase C。工作單、交接、[額度與計數](../protocol.md#額度與計數)依[協定](../protocol.md)，並聯與匯合依[控制結構](../control-flow.md)。

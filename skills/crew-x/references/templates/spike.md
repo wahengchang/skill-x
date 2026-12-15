@@ -1,5 +1,18 @@
 # Spike — 可行性／假設驗證
 
+```text
+Default: 2 workers, 1 experiment
+
+ W1 sets hypothesis and evaluation criteria
+                     |
+                     v
+ W2 runs the experiment and returns evidence
+                     |
+                     v
+ W1 applies the original criteria
+    (same worker, same session)
+```
+
 用有界小實驗、必要時最小 PoC，判斷技術可行性或可否證的主張。流程：W1 預先定義判準 → W2 試驗 → W1 依證據判定。
 
 共同交接與[額度分類](../protocol.md#額度與計數)依[協定](../protocol.md)，串聯及 Gate 依[控制結構](../control-flow.md)。

@@ -1,5 +1,23 @@
 # EXP — Independent Parallel Exploration（獨立平行探索）
 
+```text
+Default: 3 workers, 1 exploration each, 0 Judges
+
+                        Same full brief
+                               |
+          +--------------------+--------------------+
+          v                    v                    v
+     W1 explores          W2 explores          W3 explores
+      -> Report A          -> Report B          -> Report C
+          |                    |                    |
+          +--------------------+--------------------+
+                               v
+                   Controller checks receipt
+                               |
+                               v
+                   Deliver A, B, and C as-is
+```
+
 讓 N 名獨立 worker 各探索完整問題，交付 N 份原始報告。流程：Frame → Fan out → Wait/Collect → Deliver。**收件只核對交付，不進行內容評審、合併、查漏、評分或選 winner。**
 
 共同授權、交接、額度及恢復依[協定](../protocol.md)，並聯／等待依[控制結構](../control-flow.md)。

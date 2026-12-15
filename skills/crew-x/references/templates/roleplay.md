@@ -1,5 +1,26 @@
 # Roleplay — 多 Persona 實戰操作
 
+```text
+Default: 3 workers, 1 batch, 0 Judges
+
+                  Controller defines scenarios
+                               |
+          +--------------------+--------------------+
+          v                    v                    v
+     W1 / Novice          W2 / Expert         W3 / Wildcard
+     First-use task       Advanced task       Targeted scenario
+          |                    |                    |
+          +--------------------+--------------------+
+                               v
+                 Controller checks evidence
+                               |
+                               v
+                   Original W1 writes report
+                               |
+                               v
+                   Controller verifies report
+```
+
 讓不同 Persona 透過 Web／CLI／API 實際完成合理、有價值且有界的任務，用操作證據發現產品、文件或工作流程問題。Persona 是 AI 模擬身份，不等同真實人類受測者；不能以角色聊天或純文件評論代替實際操作。
 
 流程：Scenario & Persona 設計 → 獨立操作 → all Join → W1 整合 → Controller 查驗。共同交接與額度依[協定](../protocol.md)，並聯／匯合／等待依[控制結構](../control-flow.md)。

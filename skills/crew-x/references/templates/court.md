@@ -1,5 +1,36 @@
 # Court — AI 工作的端到端評估與優化
 
+```text
+N cases x M runs (M defaults to 2)
+Team: N x M runner sessions + 1 Judge + 0-1 Integrator
+
+            Controller sets the case and prepares isolation
+                      J1 tests the scoring method
+                                 |
+            +--------------------+--------------------+
+            v                    v                    v
+           R1                   R2                   R3
+       Full task            Full task            Full task
+      New session          New session      New session (optional)
+            |                    |                    |
+            +--------------------+--------------------+
+                                 v
+                    ONE independent Judge (J1)
+                Validates and scores each run separately
+                                 |
+                                 v
+                        Controller decides
+                                 |
+                  +--------------+--------------+
+                  v                             v
+                Use a run                Add 1 Integrator
+               that passed               Same J1 rechecks
+                  |                             |
+                  +--------------+--------------+
+                                 v
+                  Final acceptance and delivery
+```
+
 面向非確定性、語義品質難以由傳統測試完整衡量的 AI 工作，Court 從任務輸入到最終成果進行端到端實證評估。先固定任務與評分準則、準備等價且隔離的環境，再讓多個 run 獨立完成整項工作；結合可執行檢查與獨立 Judge 的語義評分，逐次驗證成果，最後依證據選擇或組裝，驗收後交付或執行已授權的行動。流程：Frame → Prepare → Run → Judge → Decide/Assemble → Deliver。共同工作單、額度與交接依[協定](../protocol.md)，並聯、匯合與決策分支依[控制結構](../control-flow.md)。
 
 | 角色 | 責任 |
