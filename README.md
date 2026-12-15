@@ -31,6 +31,21 @@ npx skills update -g ai-x
 
 直接使用 CLI 前，若已有同名 skills，先核對安裝來源。每台機器的同一個 skill 使用一種更新方式。
 
+## macOS 自動同步
+
+由 M2 編輯並推送至 GitHub `main`。在每台要同步的 Mac 上，從這個 repo 執行：
+
+```sh
+./scripts/skill-sync-bot.sh --prepare
+./scripts/skill-sync-bot.sh --enable
+```
+
+若要接管之前手動安裝、內容與 repo 一致的四個 skills，首次可用 `--prepare --adopt-legacy`。確認過的舊副本會移到 `~/.agents/skill-x-backups/`。來源不同或內容有修改時，部署會停止並保留既有檔案。
+
+`skill-sync-bot` 登入時及每 10 分鐘檢查 GitHub。它從專用 checkout 安裝，已成功部署的提交記在 `~/Library/Application Support/skill-sync-bot/deployed`，日誌在 `~/Library/Logs/skill-sync-bot/`。啟用後，這四個 skills 由排程管理。遇到錯誤可查看 `errors.log`。
+
+回退已部署的變更時，在 GitHub `main` 提交 revert；兩台會自動套用。
+
 ## 授權
 
 `crew-x` 隨附[原始 MIT 授權及署名](skills/crew-x/references/LICENSE.md)。其餘內容暫無額外授權聲明。
