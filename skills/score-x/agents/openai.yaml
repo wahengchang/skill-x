@@ -1,0 +1,11 @@
+interface:
+  display_name: "Score X｜選題與評分設計"
+  short_description: "為指定任務或能力選擇合適的測題，逐題提供評審可直接使用的計分與驗收規則"
+  default_prompt: "請用 $score-x 為我接下來描述的任務選題，並為每題設計可直接使用的評分規則。"
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: false
