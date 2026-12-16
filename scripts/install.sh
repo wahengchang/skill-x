@@ -9,7 +9,8 @@ import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, re
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-const allowed = ['ai-x', 'crew-x', 'grill-me', 'say-x']
+const managedBySync = ['ai-x', 'crew-x', 'grill-me', 'say-x']
+const allowed = [...managedBySync, 'score-x']
 const args = process.argv.slice(2)
 const deploy = args[0] === '--deploy'
 const [, checkout, revision, enrollment] = args
@@ -17,11 +18,11 @@ if (deploy
   ? args.length < 3 || args.length > 4 || !/^[a-f0-9]{40}$/.test(revision) ||
     (enrollment !== undefined && enrollment !== '--adopt')
   : args.length > 1 || (args.length === 1 && !allowed.includes(args[0]))) {
-  console.error('Usage: scripts/install.sh [ai-x|crew-x|grill-me|say-x] or --deploy <checkout> <commit> [--adopt]')
+  console.error(`Usage: scripts/install.sh [${allowed.join('|')}] or --deploy <checkout> <commit> [--adopt]`)
   process.exit(2)
 }
 
-const selected = deploy || args.length === 0 ? allowed : args
+const selected = deploy ? managedBySync : args.length === 0 ? allowed : args
 const source = deploy ? join(realpathSync(checkout), 'skills') : resolve('skills')
 const home = homedir()
 // Skills CLI 1.11.0 uses this shared global directory for Codex and OpenCode.
@@ -117,7 +118,7 @@ function deploySkills() {
   const head = spawnSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' })
   if (head.status !== 0 || head.stdout.trim() !== revision) throw new Error('Deployment checkout does not match the requested commit.')
   const receipt = readJson(receiptPath, { managed: [] })
-  if (!Array.isArray(receipt.managed) || !receipt.managed.every((name) => allowed.includes(name))) {
+  if (!Array.isArray(receipt.managed) || !receipt.managed.every((name) => managedBySync.includes(name))) {
     throw new Error('Invalid skill-x deployment receipt.')
   }
   const marker = statIfPresent(receiptPath)
