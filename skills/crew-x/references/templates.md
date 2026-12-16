@@ -11,6 +11,7 @@
 | [Spike](templates/spike.md) | 以小型實驗或最小 PoC 驗證可否證假設，交付證據與可行性判定 | W1 設計／判定、W2 驗證 |
 | [Court](templates/court.md) | 指定 Court 或要求多個獨立 run 逐次驗證評分時，選用或組裝可驗收的最終成果 | N 個案例各跑 M 次（M 預設 2）；獨立評閱者逐次評分，需組裝時另派整合者 |
 | [Roleplay](templates/roleplay.md) | 不同 Persona 實際操作 Web／CLI／API，交付結果、問題及操作證據 | Novice、Expert、動態選定的 Wildcard，共 3 名 |
+| [table](templates/table.md) | 多位 worker 依序讀取同一串群聊、回應與查證，會後交付完整紀錄與主持人結論 | 主持 worker 1 名、發言 worker 3 名 |
 
 一般模板的 W1、W2 代表兩名真實 worker；使用者指定優先，細節依所選模板。模型依主 skill 指向的專案政策與可用配置選擇，不在此維護具名候選。
 
