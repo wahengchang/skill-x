@@ -10,7 +10,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const managedBySync = ['ai-x', 'crew-x', 'grill-me', 'say-x']
-const allowed = [...managedBySync, 'score-x']
+const allowed = [...managedBySync, 'score-x', 'zero-x']
 const args = process.argv.slice(2)
 const deploy = args[0] === '--deploy'
 const [, checkout, revision, enrollment] = args

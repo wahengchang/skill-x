@@ -1,0 +1,14 @@
+# Codex 角色起點（可選）；先確認目標 runtime 版本與支援欄位。
+# 這是模板，不是可直接啟用的角色；填妥後移除註解及所有佔位符。
+name = "<agent-name>"
+description = "<責任及觸發情境；必要時說明非目標>"
+
+# 如目標 runtime 支援且確實需要唯讀角色，可考慮：
+# sandbox_mode = "read-only"
+
+developer_instructions = """
+角色與目的：<結果>
+責任範圍：<負責事項與交付結果>
+Context：<真實入口與讀取時機>
+協作及決策邊界：<如需要，明確交接與非目標>
+"""

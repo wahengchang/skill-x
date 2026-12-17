@@ -9,6 +9,7 @@
 | `grill-me` | 逐輪追問並確認設計決策 |
 | `say-x` | 整理寫給他人的訊息 |
 | `score-x` | 為指定能力選題並設計逐題評分規則 |
+| `zero-x` | 建立與整理 Skills、Agent 設定、指令入口及文件資訊架構 |
 
 需要 Node.js 22.20 或更新版本。本機腳本使用 Skills CLI 1.11.0，[CLI 指令請見官方文件](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)。
 
