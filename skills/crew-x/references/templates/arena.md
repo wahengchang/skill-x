@@ -51,9 +51,11 @@ Default: 2 candidate workers + 0-1 Judge
 
 ## Phase C：Cross-judge（交叉評審）
 
-各候選完成或缺席的狀態已查證且成果版本固定後，符合以下條件即派一名唯讀 Judge：與各候選符合專案政策的模型獨立性、實際 session 能力、授權及額度。只有政策允許才退到同品牌、不同底層模型。Judge 可與 Controller 閱讀候選並行，不與候選生成並行。
+核對 Fan out 隔離（候選不得互讀，rubric 不提供給候選）。查證各候選完成或缺席且成果版本固定後，若與各候選的模型獨立性符合專案政策，實際 session 能力、授權及額度均足，即派一名唯讀 Judge（不修改候選）。僅政策允許時可退至同品牌不同底層模型。Judge 可與 Controller 並行閱讀，不與候選生成並行。
 
-Judge 讀 rubric 及所有候選的來源路徑，逐條評分並列出依據、不變量、推薦 base 與可嫁接部分，不修改候選。未具備條件且 Judge 非必需時，記錄原因後由 Controller 評選；契約或上層 workflow 指定必需時，停止相依階段。
+條件不足時記錄原因，由 Controller 評選；若契約或上層 workflow 指定 Judge 必需，則停止相依階段。
+
+評選者循各候選來源路徑查驗成果。若無法依同一 rubric 比較，不選 base，退回 Frame 重訂共同任務、交付規格與 rubric，額度不重置。可比時逐條評分，列明具體不變量、驗收門檻、可追溯證據及取捨（含放棄的方案），缺證標未驗證，推薦 base 與可嫁接部分。
 
 ## Phase D：Pick（選 Base）
 
