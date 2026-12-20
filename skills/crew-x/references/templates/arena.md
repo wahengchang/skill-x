@@ -1,37 +1,45 @@
 # Arena（競賽式提案）
 
 ```text
-Default: 2 candidate workers + 0-1 Judge
+預設：2 位候選 worker + 0–1 位 Judge
 
-                 Controller sets brief and rubric
-                                 |
-           +---------------------+---------------------+
-           v                     v                     v
-      W1 proposes           W2 proposes           W3 proposes
-                                                   (optional)
-           |                     |                     |
-           +---------------------+---------------------+
-                                 v
-                         Freeze candidates
-                                 |
-                +----------------+----------------+
-                v                                 v
-        Controller scores              J1 scores all candidates
-                                             (if enabled)
-                |                                 |
-                +----------------+----------------+
-                                 v
-                       Controller picks base
-                                 |
-                 Original winner grafts if enabled
-                    and within the revision budget
-                                 |
-                       Controller verifies
+            Controller 訂定共同任務與私有 rubric
+                             |
+           +-----------------+-----------------+
+           v                 v                 v
+      W1 獨立提案       W2 獨立提案       W3 獨立提案（可選）
+           |                 |                 |
+           +-----------------+-----------------+
+                             v
+                Join(all) 查驗並凍結候選版本
+                             |
+             +---------------+---------------+
+             v                               v
+      Controller 獨立評分           Judge 唯讀獨立評分（若啟用）
+             |                               |
+             +---------------+---------------+
+                             v
+                Controller 查證分歧、選出 base
+                             |
+              +--------------+--------------+
+              v                             v
+       需整合且修訂額度足夠            無需整合或已收斂且達標
+       原 winner session 整合              保留原版 base
+              |                             |
+              +--------------+--------------+
+                             v
+                     Controller 驗證
 ```
 
-適用於比較獨立方案、選 base 並整合優點，交付可驗證的成果。流程：Frame → Fan out → all 匯合 → Cross-judge → Pick → Graft → Verify。
+適用於比較獨立方案、選出 base 並整合可驗證的優點。流程：Frame → Fan out → Join(all) → Cross-judge → Pick → Graft（有條件）→ Verify。
 
-預設 W1、W2 各提一份候選；Controller 評選，獲選 base 的原 worker 整合。Judge 是獨立唯讀評審，啟用條件見 Phase C。工作單、交接、[額度與計數](../protocol.md#額度與計數)依[協定](../protocol.md)，並聯與匯合依[控制結構](../control-flow.md)。
+計畫須明示 Fan out 的隔離規則：候選取得相同任務與必要資料，不提供 rubric；候選彼此隔離、不可互讀，使用互斥輸出路徑或獨立 worktree。預設 W1、W2 各提一份，並行能力不足時維持隔離並如實記錄串聯。所有已派分支結束且通過查驗後才凍結版本、啟動評審。
+
+Controller 與啟用的獨立唯讀 Judge 依同一 rubric 逐項評估全部候選，Judge 啟用條件見 Phase C。計畫須將任務要求與邊界案例轉為可觀察的驗收條件，明定分歧查證與裁決依據。Controller 依證據選出 base，關鍵證據不足時依協定進 Gate。
+
+計畫須具體區分必需與可選 Graft 及各自啟用條件。base 缺必需項時須補齊，可選項僅在有可驗證增益且相容時採用。候選高度收斂、base 已達標且無實質增益時，記錄理由並直接進入 Verify，不強制嫁接。獲選 base 的原 winner session 是唯一整合者，須維持單一心智模型，不機械拼貼。改動既有 base 須有修訂額度，額度不足即停止受影響步驟。Verify 須逐項回查原始證據、核對比較口徑與成果間的一致性，保留可重現的驗證結果。
+
+工作單、交接、[額度與計數](../protocol.md#額度與計數)依[協定](../protocol.md)，並聯與匯合依[控制結構](../control-flow.md)。
 
 **方法級引用：** 其他 skill 可只引用指定 Phase，沿用呼叫者的協調者、角色、授權與額度，不重開 Crew-X 訪談、工作單或第二個 Controller。完整任務依主 skill 建單並啟動。
 
@@ -51,15 +59,17 @@ Default: 2 candidate workers + 0-1 Judge
 
 ## Phase C：Cross-judge（交叉評審）
 
-各候選完成或缺席的狀態已查證且成果版本固定後，符合以下條件即派一名唯讀 Judge：與各候選符合專案政策的模型獨立性、實際 session 能力、授權及額度。只有政策允許才退到同品牌、不同底層模型。Judge 可與 Controller 閱讀候選並行，不與候選生成並行。
+核對 Fan out 隔離（候選不得互讀，rubric 不提供給候選）。查證各候選完成或缺席且成果版本固定後，若與各候選的模型獨立性符合專案政策，實際 session 能力、授權及額度均足，即派一名唯讀 Judge（不修改候選）。僅政策允許時可退至同品牌不同底層模型。Judge 可與 Controller 並行閱讀，不與候選生成並行。
 
-Judge 讀 rubric 及所有候選的來源路徑，逐條評分並列出依據、不變量、推薦 base 與可嫁接部分，不修改候選。未具備條件且 Judge 非必需時，記錄原因後由 Controller 評選；契約或上層 workflow 指定必需時，停止相依階段。
+條件不足時記錄原因，由 Controller 評選；若契約或上層 workflow 指定 Judge 必需，則停止相依階段。
+
+評選者循各候選來源路徑查驗成果。若無法依同一 rubric 比較，不選 base，退回 Frame 重訂共同任務、交付規格與 rubric，額度不重置。可比時逐條評分，列明具體不變量、驗收門檻、可追溯證據及取捨（含放棄的方案），缺證標未驗證，推薦 base 與可嫁接部分。
 
 ## Phase D：Pick（選 Base）
 
-Controller 完整讀取每份候選，按 rubric 評分並記錄證據；有 Judge 時獨立比較雙方判斷，分歧先查證，不以投票或品牌決定。
+Controller 完整讀取各候選凍結版，依 rubric 獨立逐項評分，記錄證據位置與缺口，再比對 Judge（若有）。分歧先查證或複驗，記錄裁決依據，不以投票或品牌決定。缺關鍵證據進 Gate。
 
-優先選擇易維護、可擴充且不破壞不變量的 base；勢均力敵時偏好清楚邊界與較小 API。Controller 可評分、選 base 及記錄決策，實質稿件與實作仍由 worker 負責；涉及新授權或重大變更依協定處理。
+區分必需修補與可選 Graft，核對修訂餘額。優先選額度內能滿足完整原驗收、維持不變量且易維護、可擴充的 base；勢均力敵時偏好清楚邊界與較小 API。Controller 記錄取捨，實質稿件與實作由 worker 負責；新授權或重大變更依協定處理。
 
 ## Phase E：Graft（嫁接）
 
