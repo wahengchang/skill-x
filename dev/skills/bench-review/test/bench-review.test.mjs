@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, test } from 'node:test'
 import { parseAnswer, Suite, updateAnswer } from '../scripts/suite.mjs'
 import { createServer, preferredPort } from '../scripts/server.mjs'
 
-const DRAFT = { status: 'draft', score: 3, ai_score: 3, depth: 'fit', reason: '理由：含 # 與 "引號"', origin: 'ai-draft' }
+const DRAFT = { status: 'draft', score: 3, ai_score: 3, reason: '理由：含 # 與 "引號"', origin: 'ai-draft' }
 const BODY = '第一行\n\n  ├─ 縮排\n---\n結尾\n'
 const formatAnswer = (meta, body) => `---\n${Object.entries(meta).map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`).join('')}---\n${body.replace(/\n*$/, '\n')}`
 let root, dir, suite, server, token, port
@@ -18,8 +20,7 @@ beforeEach(async () => {
   fs.mkdirSync(path.join(dir, 'cases'), { recursive: true })
   fs.mkdirSync(path.join(dir, 'answers/S01'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'cases/dev.yaml'), '- description: 一\n  vars: {id: S01, question: 問, source: &s 規格}\n- vars: {id: S02, question: 問二, source: *s}\n')
-  fs.writeFileSync(path.join(dir, 'rubric.md'), '| 題號 | 初篩 | 條件 |\n| --- | --- | --- |\n| S01 | 甲 | 乙。 |\n| X99 | 祕密初篩 | 祕密條件 |\n')
-  fs.writeFileSync(path.join(dir, 'checks.cjs'), "module.exports=(o,c)=>({pass:o.includes('結尾'),reason:c.vars.id})\n")
+  fs.writeFileSync(path.join(dir, 'cases/holdout.yaml'), '- vars: {id: X99, question: 祕密}\n')
   fs.writeFileSync(path.join(dir, 'answers/S01/1.md'), formatAnswer(DRAFT, BODY))
   suite = new Suite(root, 'demo')
   ;({ server, token } = createServer(suite))
@@ -30,7 +31,7 @@ afterEach(() => { server.close(); fs.rmSync(root, { recursive: true, force: true
 
 const file = () => path.join(dir, 'answers/S01/1.md')
 const current = () => suite.answer(suite.case('S01'), 1)
-const input = patch => ({ id: 'S01', n: 1, hash: current().hash, status: 'draft', score: 2, depth: 'too_deep', reason: '新理由', body: BODY, basis: suite.case('S01').basis, ...patch })
+const input = patch => ({ id: 'S01', n: 1, hash: current().hash, status: 'draft', score: 2, reason: '新理由', body: BODY, basis: suite.case('S01').basis, ...patch })
 // 用 http 而非 fetch，才能指定 Host 與 Origin。
 const send = (method, url, { headers = {}, data } = {}) => new Promise((resolve, reject) => {
   const base = { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'X-Token': token, 'Content-Type': 'application/json' }
@@ -51,18 +52,19 @@ test('存檔格式可以來回轉換，內文不變', () => {
 test('保存草稿只改指定欄位，ai_score 與來源不變', async () => {
   const result = await send('PUT', '/api/answer', { data: input({ ai_score: 1, origin: 'x' }) })
   assert.equal(result.status, 200)
-  assert.deepEqual(current().meta, { ...DRAFT, score: 2, depth: 'too_deep', reason: '新理由' })
+  assert.deepEqual(current().meta, { ...DRAFT, score: 2, reason: '新理由' })
   assert.deepEqual(fs.readdirSync(path.dirname(file())), ['1.md'])
 })
 
-test('定稿後判準改變會標示需複查，改回草稿會移除 basis', () => {
+test('定稿後題目或背景改變會標示需複查，改名稱不會，改回草稿會移除 basis', () => {
   suite.save('S01', 1, input({ status: 'confirmed' }))
-  assert.equal(current().stale, false)
-  const rubric = path.join(dir, 'rubric.md')
-  fs.writeFileSync(rubric, fs.readFileSync(rubric, 'utf8').replace('祕密條件', '別的祕密'))
-  assert.equal(current().stale, false)
-  fs.writeFileSync(rubric, fs.readFileSync(rubric, 'utf8').replace('乙。', '乙。丙。'))
-  assert.equal(current().stale, true)
+  const cases = path.join(dir, 'cases/dev.yaml'), old = fs.readFileSync(cases, 'utf8')
+  fs.writeFileSync(cases, old.replace('description: 一', 'description: 新名稱'))
+  assert.deepEqual([current().stale, suite.case('S01').description, suite.case('S02').description], [false, '新名稱', ''])
+  for (const next of [old.replace('question: 問,', 'question: 新題目,'), old.replace('規格', '新背景')]) {
+    fs.writeFileSync(cases, next)
+    assert.equal(current().stale, true)
+  }
   suite.save('S01', 1, input())
   assert.equal(current().meta.basis, undefined)
 })
@@ -93,7 +95,7 @@ test('檔案被外部修改時不覆蓋，並回傳現在的版本', async () =>
 
 test('不完整的內容不能保存', async () => {
   const before = current().hash
-  for (const patch of [{ score: 5 }, { score: '3' }, { reason: ' ' }, { depth: 'x' }, { body: '\n' }, { status: 'golden' }]) {
+  for (const patch of [{ score: 5 }, { score: '3' }, { reason: ' ' }, { body: '\n' }, { status: 'golden' }]) {
     assert.equal((await send('PUT', '/api/answer', { data: input(patch) })).status, 422)
   }
   assert.equal(current().hash, before)
@@ -110,7 +112,7 @@ test('缺少 token、來源或 Host 不符都被拒絕', async () => {
 })
 
 test('不能寫到指定答案以外的檔案', async () => {
-  for (const patch of [{ id: '../S01' }, { id: 'X99' }, { id: 'S02' }, { n: 2 }, { n: '1' }, { n: '../../rubric' }]) {
+  for (const patch of [{ id: '../S01' }, { id: 'X99' }, { id: 'S02' }, { n: 2 }, { n: '1' }, { n: '../../cases/dev' }]) {
     assert.equal((await send('PUT', '/api/answer', { data: input(patch) })).status, 404)
   }
   assert.equal((await send('GET', '/../scripts/server.mjs')).status, 404)
@@ -134,12 +136,6 @@ test('任何回應都不含 dev.yaml 以外的題目', async () => {
   assert.doesNotMatch(JSON.stringify(suite.check()), /祕密|X99/)
 })
 
-test('初篩使用題號與內文，且不能讀其他檔案', async () => {
-  assert.deepEqual(await suite.precheck('S01', '結尾'), { pass: true, reason: 'S01' })
-  fs.writeFileSync(path.join(dir, 'checks.cjs'), "module.exports=()=>({pass:true,reason:require('fs').readFileSync(__dirname+'/rubric.md','utf8')})\n")
-  assert.equal((await suite.precheck('S01', '')).pass, null)
-})
-
 test('頁面禁止行內腳本與外部資源', async () => {
   const { headers } = await send('GET', '/')
   assert.match(headers['content-security-policy'], /default-src 'none'; script-src 'self'/)
@@ -151,20 +147,20 @@ test('同一題組固定使用同一個埠號', () => {
   assert.ok(preferredPort(root, 'demo') >= 20000 && preferredPort(root, 'demo') < 32000)
 })
 
-test('題目或判準在開頁後改變，不能直接定稿', () => {
+test('題目或背景在開頁後改變，不能直接定稿', () => {
   const stale = input({ status: 'confirmed' }), before = fs.readFileSync(file(), 'utf8')
-  const rubric = path.join(dir, 'rubric.md'), old = fs.readFileSync(rubric, 'utf8')
-  fs.writeFileSync(rubric, old.replace('乙。', '新條件。'))
+  const cases = path.join(dir, 'cases/dev.yaml'), old = fs.readFileSync(cases, 'utf8')
+  fs.writeFileSync(cases, old.replace('規格', '新背景'))
   assert.throws(() => suite.save('S01', 1, stale), error => error.code === 409 && error.data.basis)
-  assert.throws(() => suite.save('S01', 1, { ...stale, basis: undefined }), /標準/)
+  assert.throws(() => suite.save('S01', 1, { ...stale, basis: undefined }), /題目或背景/)
   assert.equal(fs.readFileSync(file(), 'utf8'), before)
-  fs.writeFileSync(rubric, old.replace('祕密條件', '無關的變動'))
+  fs.writeFileSync(cases, old.replace('問二', '別題的變動'))
   assert.equal(suite.save('S01', 1, stale).meta.status, 'confirmed')
 })
 
 test('網頁無法修正的欄位錯誤不會被定稿覆寫', () => {
-  for (const bad of ['reason: {because: MISSING}', 'reason: [a]', 'reason: 好\nai_score: 9']) {
-    const text = `---\nstatus: draft\nscore: 3\ndepth: fit\n${bad}\n---\n結尾\n`
+  for (const bad of ['reason: {because: MISSING}', 'reason: [a]']) {
+    const text = `---\nstatus: draft\nscore: 3\n${bad}\n---\n結尾\n`
     fs.writeFileSync(file(), text)
     assert.equal(current().broken, true)
     assert.throws(() => suite.save('S01', 1, input({ status: 'confirmed' })), /直接修正檔案/)
@@ -175,9 +171,9 @@ test('網頁無法修正的欄位錯誤不會被定稿覆寫', () => {
 })
 
 test('只改有變動的部分：註解、CRLF、尾端空行與理由空白都保留', () => {
-  const text = '---\r\n# 開頭註解\r\nstatus: draft # 我的註記\r\nscore: 3\r\nai_score: 3\r\ndepth: fit\r\nreason: " why "\r\n---\r\nbody\r\n\r\n'
+  const text = '---\r\n# 開頭註解\r\nstatus: draft # 我的註記\r\nscore: 3\r\nai_score: 3\r\r\nreason: " why "\r\n---\r\nbody\r\n\r\n'
   fs.writeFileSync(file(), text)
-  const same = patch => input({ score: 3, depth: 'fit', reason: ' why ', body: 'body\n\n', ...patch })
+  const same = patch => input({ score: 3, reason: ' why ', body: 'body\n\n', ...patch })
   suite.save('S01', 1, same())
   assert.equal(fs.readFileSync(file(), 'utf8'), text)
   suite.save('S01', 1, same({ score: 2 }))
@@ -188,9 +184,9 @@ test('只改有變動的部分：註解、CRLF、尾端空行與理由空白都�
 })
 
 test('理由改成需要引號的內容再改回，檔案與原本相同', () => {
-  const text = '---\nstatus: draft\nscore: 3\ndepth: fit\nreason: 原本的理由\n---\nbody\n'
+  const text = '---\nstatus: draft\nscore: 3\nreason: 原本的理由\n---\nbody\n'
   fs.writeFileSync(file(), text)
-  const same = reason => input({ score: 3, depth: 'fit', body: 'body\n', reason })
+  const same = reason => input({ score: 3, body: 'body\n', reason })
   for (const reason of ['含: 冒號 # 井號', 'true', '多行\n第二行']) {
     assert.equal(suite.save('S01', 1, same(reason)).meta.reason, reason)
     suite.save('S01', 1, same('原本的理由'))
@@ -199,8 +195,8 @@ test('理由改成需要引號的內容再改回，檔案與原本相同', () =>
 })
 
 test('不影響其他欄位：錨點、別名、長數字與型別標籤', () => {
-  const write = head => { const text = `---\nstatus: draft\n${head}\ndepth: fit\n---\nbody\n`; fs.writeFileSync(file(), text); return text }
-  const save = patch => suite.save('S01', 1, input({ score: 3, depth: 'fit', reason: 'abc', body: 'body\n', ...patch }))
+  const write = head => { const text = `---\nstatus: draft\n${head}\n---\nbody\n`; fs.writeFileSync(file(), text); return text }
+  const save = patch => suite.save('S01', 1, input({ score: 3, reason: 'abc', body: 'body\n', ...patch }))
   for (const head of ['score: &n 3\nai_score: *n\nreason: abc', 'score: 3\nreason: &r abc\norigin: *r', 'score: !!str "3"\nreason: abc']) {
     const text = write(head)
     assert.throws(() => save({ score: 2, reason: 'xyz' }), error => error.code === 422 && /特殊的 YAML/.test(error.message))
@@ -225,13 +221,59 @@ test('不影響其他欄位：錨點、別名、長數字與型別標籤', () =>
   assert.equal(save({ reason: '補上' }).meta.reason, '補上')
 })
 
-test('長篇中文與 emoji 完整傳給初篩', async () => {
-  fs.writeFileSync(path.join(dir, 'checks.cjs'), "module.exports=o=>({pass:/^(字😀)+$/u.test(o),reason:String(o.length)})\n")
-  assert.deepEqual(await suite.precheck('S01', '字😀'.repeat(40000)), { pass: true, reason: '120000' })
-})
-
 test('--check 分辨格式錯誤與尚未定稿', () => {
   assert.deepEqual(suite.check().errors, [])
   fs.writeFileSync(file(), '沒有欄位')
   assert.equal(suite.check().errors.length, 1)
+})
+
+test('只有題目和答案也能開啟與定稿，不認得的欄位與寫錯的 ai_score 不影響', async () => {
+  fs.writeFileSync(path.join(dir, 'cases/dev.yaml'), '- vars: {id: S01, question: 只有題目}\n')
+  const text = '---\nstatus: draft\nscore: 3\nreason: 好\nai_score: 9\ndepth: 舊欄位\n---\n答案\n'
+  fs.writeFileSync(file(), text)
+  const { status, text: reply } = await send('GET', '/api/case?id=S01'), item = JSON.parse(reply)
+  assert.deepEqual([status, item.source, item.description, item.answers[0].problems], [200, '', '', []])
+  suite.save('S01', 1, input({ score: 3, reason: '好', body: '答案\n', status: 'confirmed' }))
+  assert.equal(fs.readFileSync(file(), 'utf8'), text.replace('draft', 'confirmed').replace('舊欄位', `舊欄位\nbasis: ${suite.case('S01').basis}`))
+})
+
+test('open.sh：路徑含空格可以啟動，錯誤時立刻說明原因', async () => {
+  const script = fileURLToPath(new URL('../scripts/open.sh', import.meta.url)), project = path.join(root, '有 空格')
+  const run = (cwd, ...args) => spawnSync('/bin/sh', [script, ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, GIT_CEILING_DIRECTORIES: root } })
+  fs.mkdirSync(project)
+  assert.match(run(project, 'demo').stderr, /請在 Git 專案內執行/)
+  spawnSync('git', ['init', '-q', project])
+  assert.match(run(project).stderr, /請指定題組。\n現有題組： 無/)
+  fs.cpSync(path.join(root, 'benchmarks'), path.join(project, 'benchmarks'), { recursive: true })
+  assert.match(run(project, 'nope').stderr, /找不到題組.*\n現有題組： demo/)
+  const { stdout } = run(project, 'demo'), [base, key] = stdout.trim().split('：')[1].split('/#')
+  const stopped = await fetch(base + '/api/stop', { method: 'POST', headers: { Origin: base, 'X-Token': key } })
+  assert.equal(stopped.status, 200)
+  await new Promise(done => setTimeout(done, 300))
+  fs.writeFileSync(path.join(project, 'benchmarks/demo/cases/dev.yaml'), '不是清單')
+  const began = Date.now(), failed = run(project, 'demo')
+  assert.equal(failed.status, 1)
+  assert.match(failed.stderr, /dev\.yaml 不是題目清單/)
+  assert.ok(Date.now() - began < 5000)
+})
+
+test('安裝腳本：可重複執行，不覆蓋不同的副本或別的同名 skill', () => {
+  const script = fileURLToPath(new URL('../../../../scripts/install-bench-review.sh', import.meta.url))
+  const home = path.join(root, '新 home'), dest = path.join(home, '.agents/skills/bench-review'), link = path.join(home, '.claude/skills/bench-review')
+  const run = (...args) => spawnSync('/bin/sh', [script, ...args], { encoding: 'utf8', env: { ...process.env, HOME: home } })
+  fs.mkdirSync(home)
+  for (let i = 0; i < 2; i++) assert.equal(run().status, 0)
+  assert.equal(fs.realpathSync(link), fs.realpathSync(dest))
+  assert.ok(fs.existsSync(path.join(link, 'SKILL.md')))
+  fs.appendFileSync(path.join(dest, 'SKILL.md'), '手動修改')
+  const refused = run()
+  assert.equal(refused.status, 1)
+  assert.match(refused.stderr, /SKILL\.md[\s\S]*--replace/)
+  assert.match(fs.readFileSync(path.join(dest, 'SKILL.md'), 'utf8'), /手動修改$/)
+  assert.equal(run('--replace').status, 0)
+  assert.doesNotMatch(fs.readFileSync(path.join(dest, 'SKILL.md'), 'utf8'), /手動修改/)
+  fs.unlinkSync(link)
+  fs.mkdirSync(link)
+  assert.equal(run('--replace').status, 1)
+  assert.deepEqual(fs.readdirSync(path.join(home, '.agents')), ['skills'])
 })

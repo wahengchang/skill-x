@@ -9,49 +9,55 @@ AI 起草答案和建議分數，使用者在本機網頁修改，定稿後隨 G
 
 ## 開啟網頁
 
-在 repo 內執行本 skill 目錄的 `scripts/open.sh <suite>`，例如 `say-x`。它會重用已啟動的服務，有 Orca 時直接開頁，否則把印出的網址交給使用者。網址含本次服務的密碼，不要寫進檔案。
+在 Git 專案內執行本 skill 目錄的 `scripts/open.sh <suite>`；不指定時會列出現有題組。需要 Node.js 22.20 以上。它會重用已啟動的服務，有 Orca 時直接開頁，否則把印出的網址交給使用者。網址含本次服務的密碼，不要寫進檔案。
 
 檢查格式和定稿進度用 `scripts/open.sh <suite> --check`。
 
-## 起草答案
+## 建立題組
 
-1. 讀該題的 `cases/dev.yaml` 和 `rubric.md` 對應列。只處理 `dev.yaml` 內的題目，不讀 `cases/holdout.yaml`、`private/`，也不處理 rubric 中其他題號。
-2. 每題三份，品質要有明顯差距。有實際模型回答時，原文照錄為其中一份，`origin` 填 run 名稱，不修改原報告。
-3. 較差的答案要像真實會犯的錯，例如順序顛倒、捏造規格、箭頭方向錯誤、過度冗長。避免一看就知道是亂寫的內容。
-4. 依判準給 1–4 分，`score` 與 `ai_score` 填相同值。理由指出具體位置或錯誤，讓使用者能核對。深度與分數分開判斷。
-5. 一律標為 `draft`。只有使用者能定稿。既有檔案可能已被使用者修改，未經要求不覆寫。
-6. 執行 `--check`，再打開網頁。
+題組放在專案的 `benchmarks/<suite>/`，只需要題目和答案兩種檔案。
+
+```yaml
+# cases/dev.yaml
+- description: 登入與 session   # 名稱，可省略
+  group: light                  # 分組，可省略；要用就每題都寫
+  vars:
+    id: L1                      # 一個大寫字母加數字
+    question: 題目
+    source: 背景原文            # 可省略
+```
 
 ```markdown
 ---
 status: draft
 score: 3
 ai_score: 3
-depth: too_deep
 reason: 事實正確，但結尾重複前文。
-origin: ai-draft
 ---
 答案全文
 ```
 
-| 欄位 | 值 |
-| --- | --- |
-| `score` | 4 可直接用，3 小改可用，2 要大改，1 不可用 |
-| `ai_score` | 起草時的建議分數，之後不改，用來比較 AI 與使用者的判斷 |
-| `depth` | 內容量：`too_shallow` 太少、`fit` 剛好、`too_deep` 太多，相對於題目要求的深度 |
-| `origin` | `ai-draft` 或實際 run 名稱 |
-| `basis` | 定稿時由工具寫入，是題目與判準的雜湊。之後不符就標示「需複查」 |
+`score` 的意思：4 可直接用，3 小改可用，2 要大改，1 不可用。`ai_score` 是起草時的建議分數，之後不改，用來比較 AI 與使用者的判斷。定稿時工具會寫入 `basis`；題目或背景之後有變，就標示「需複查」。
 
-同一題要分組比較時，在 `dev.yaml` 每題加上 `group`，例如 `light`、`medium`、`heavy`，題號用 `L1`、`M1`、`H1`。網頁上方會出現分組切換，並停在相同編號的題目。
+有 `group` 時，網頁上方會出現分組切換，並停在相同編號的題目，例如 `L1`、`M1`、`H1`。
+
+不要另外加欄位或評分檔。確實需要時，先向使用者說明誰會讀它、用來做什麼決定。
+
+## 起草答案
+
+1. 讀題目、背景、受測 skill 的說明，以及同一題組已定稿的答案、分數和理由。題組共用的限制寫在它的 `README.md`。只處理 `dev.yaml` 內的題目，不讀 `cases/holdout.yaml` 和 `private/`。
+2. 每題三份，品質要有明顯差距。有實際模型回答時，原文照錄為其中一份，不修改原報告。
+3. 較差的答案要像真實會犯的錯，例如順序顛倒、捏造規格、箭頭方向錯誤、過度冗長。避免一看就知道是亂寫的內容。
+4. 給 1–4 分，`score` 與 `ai_score` 填相同值。理由指出具體位置或錯誤，讓使用者能核對；太長或太短也寫在這裡。
+5. 一律標為 `draft`。只有使用者能定稿。既有檔案可能已被使用者修改，未經要求不覆寫。
+6. 執行 `--check`，再打開網頁。
 
 ## 使用定稿
 
-已定稿且 4 分的答案可作為正例，1–2 分可作為反例，`reason` 是評分依據。草稿或標示「需複查」的答案不作為評測依據。
+已定稿的答案、分數和理由就是評分範例：4 分作正例，1–2 分作反例。草稿或標示「需複查」的答案不作為評測依據。
 
-開啟網頁會自動執行該 suite 的 `checks.cjs` 做初篩。它不能寫檔或讀其他檔案，但可以連線，因此只開啟來源可信的 suite；`checks.cjs` 若來自未審核的分支，先讀過再開。
-
-提交前先執行 `--check`，列出尚未定稿的項目，並提醒使用者推送後內容會公開。使用者要求時才提交。
+提交前先執行 `--check`，列出尚未定稿的項目。repo 若是公開的，提醒使用者推送後內容會公開。使用者要求時才提交。
 
 ## 更新工具後
 
-在 repo 根目錄執行 `node --test dev/skills/bench-review/test/bench-review.test.mjs dev/skills/bench-review/test/store.test.mjs`。套件來源見 [vendor/README.md](vendor/README.md)。
+在 skill-x repo 根目錄執行 `node --test dev/skills/bench-review/test/bench-review.test.mjs dev/skills/bench-review/test/store.test.mjs`，通過後用 `scripts/install-bench-review.sh --replace` 更新已安裝的副本。套件來源見 [vendor/README.md](vendor/README.md)。

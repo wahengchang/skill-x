@@ -18,7 +18,7 @@ function handle(method, url, data) {
   if (method === 'GET') { const id = url.split('=')[1]; return { id, basis: 'b', answers: [1, 2, 3].map(n => answer(id, n)) } }
   const old = disk[data.id][data.n - 1]
   if (old.hash !== data.hash) throw Object.assign(new Error('衝突'), { data: { current: answer(data.id, data.n) } })
-  disk[data.id][data.n - 1] = { body: data.body, status: data.status, score: data.score, depth: data.depth, reason: data.reason.trim(), ...(data.status === 'confirmed' && { basis: data.basis }), hash: old.hash + '+' }
+  disk[data.id][data.n - 1] = { body: data.body, status: data.status, score: data.score, reason: data.reason.trim(), ...(data.status === 'confirmed' && { basis: data.basis }), hash: old.hash + '+' }
   return answer(data.id, data.n)
 }
 // 服務在收到請求時就讀寫檔案，之後才回應。
@@ -30,7 +30,7 @@ const call = (method, url, data) => new Promise((resolve, reject) => {
 async function release(index = 0, how = 'ok') { const [item] = queue.splice(index, 1); item[how](); await tick(); return item }
 async function page(id = 'S01') {
   const store = new Store({ call, storage: storage() })
-  store.suite = { suite: 'demo', expected: 3, cases: ['S01', 'S02', 'S03'].map(id => ({ id, answers: [1, 2, 3].map(n => ({ n, status: disk[id][n - 1].status })) })) }
+  store.suite = { suite: 'demo', cases: ['S01', 'S02', 'S03'].map(id => ({ id, answers: [1, 2, 3].map(n => ({ n, status: disk[id][n - 1].status })) })) }
   store.restore()
   const loading = store.load(id)
   await release()
@@ -39,7 +39,7 @@ async function page(id = 'S01') {
 }
 beforeEach(() => {
   memory = {}; queue = []; broken = null
-  disk = Object.fromEntries(['S01', 'S02', 'S03'].map(id => [id, [1, 2, 3].map(() => ({ body: 'A', status: 'draft', score: 3, depth: 'fit', reason: 'r', hash: 'h' }))]))
+  disk = Object.fromEntries(['S01', 'S02', 'S03'].map(id => [id, [1, 2, 3].map(() => ({ body: 'A', status: 'draft', score: 3, reason: 'r', hash: 'h' }))]))
 })
 
 test('一個分頁保存或放棄，不會刪掉另一個分頁的暫存', async () => {
@@ -82,7 +82,7 @@ test('保存只需一個請求；完成後立刻以新版本為基準', async ()
   const saving = store.save(1, 'draft'); await release(); await saving
   assert.equal(queue.length, 0)
   store.change(1, { score: 1 })
-  assert.deepEqual(store.values(1), { body: 'B', score: 1, depth: 'fit', reason: 'r' })
+  assert.deepEqual(store.values(1), { body: 'B', score: 1, reason: 'r' })
   assert.equal(store.edits.get('S01/1').base, 'h+')
 })
 
@@ -198,12 +198,12 @@ test('放棄後恢復的另一份草稿，不會被先前的保存換掉基準',
 
 test('真正的外部修改會衝突，兩版都保留，放棄後才清掉', async () => {
   const store = await page()
-  store.change(1, { depth: 'too_deep' })
+  store.change(1, { score: 1 })
   disk.S01[0] = { ...disk.S01[0], status: 'confirmed', hash: 'x' }
   const saving = store.save(1, 'draft'); await release()
   assert.equal(await saving, 'failed')
   assert.equal(store.conflicts.get('S01/1').meta.status, 'confirmed')
-  assert.equal(store.values(1).depth, 'too_deep')
+  assert.equal(store.values(1).score, 1)
   const loading = store.load('S01'); await release(); await loading
   assert.equal(store.edits.get('S01/1').base, 'h')
   assert.ok(store.conflicts.has('S01/1'))
@@ -261,5 +261,20 @@ test('全部保存且定稿才算完成', async () => {
   const loading = store.load('S01'); await release(); await loading
   assert.equal(store.complete(item), false)
   for (const patch of [{ wrong: true }, { stale: true }]) assert.equal(store.complete({ id: 'S02', answers: [1, 2, 3].map(n => ({ n, status: 'confirmed', ...patch })) }), false)
-  assert.equal(store.complete({ id: 'S02', answers: [{ n: 1, status: 'confirmed' }] }), false)
+})
+
+test('舊暫存多出的欄位會丟掉，內容仍恢復', async () => {
+  memory['edit/demo/S01/1/x'] = JSON.stringify({ value: { body: 'B', score: 2, depth: 'fit', reason: 'r' }, base: 'h', at: 1 })
+  const store = await page()
+  assert.deepEqual(store.values(1), { body: 'B', score: 2, reason: 'r' })
+  const saving = store.save(1, 'draft'), { data } = await release()
+  assert.equal(await saving, 'saved')
+  assert.equal('depth' in data, false)
+})
+
+test('現有答案都定稿就算完成，沒有答案不算', async () => {
+  const store = await page()
+  assert.equal(store.complete({ id: 'S09', answers: [{ n: 1, status: 'confirmed' }] }), true)
+  assert.equal(store.complete({ id: 'S09', answers: [{ n: 1, status: 'confirmed' }, { n: 2, status: 'draft' }] }), false)
+  assert.equal(store.complete({ id: 'S09', answers: [] }), false)
 })

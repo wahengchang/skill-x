@@ -3,7 +3,7 @@ import * as fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PER_CASE, Suite, UserError } from './suite.mjs'
+import { Suite, UserError } from './suite.mjs'
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const STATIC = {
@@ -41,26 +41,25 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     }
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new UserError('JSON 格式不正確') }
   }
-  const withCheck = async (id, answer) => ({ ...answer, precheck: await suite.precheck(id, answer.body) })
 
   const api = async (request, url) => {
     const route = `${request.method} ${url.pathname}`
     if (route === 'GET /api/suite') {
       return {
-        suite: suite.name, expected: PER_CASE,
+        suite: suite.name,
         cases: suite.cases().map(item => ({
-          id: item.id, description: item.description, group: item.group,
+          id: item.id, group: item.group,
           answers: suite.answers(item).map(({ n, meta, stale, problems }) => ({ n, status: meta.status, stale, wrong: problems.length > 0 })),
         })),
       }
     }
     if (route === 'GET /api/case') {
       const item = suite.case(url.searchParams.get('id'))
-      return { ...item, answers: await Promise.all(suite.answers(item).map(answer => withCheck(item.id, answer))) }
+      return { ...item, answers: suite.answers(item) }
     }
     if (route === 'PUT /api/answer') {
       const input = await body(request)
-      return withCheck(input.id, suite.save(input.id, input.n, input))
+      return suite.save(input.id, input.n, input)
     }
     if (route === 'POST /api/ping') return { ok: true }
     if (route === 'POST /api/stop') { setTimeout(onStop, 50); return { ok: true } }

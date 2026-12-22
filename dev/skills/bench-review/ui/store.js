@@ -1,6 +1,6 @@
 // 編輯狀態：未保存的修改、保存順序、衝突與暫存。不碰畫面，因此可以直接測試。
-export const fields = ({ body, meta }) => ({ body, score: meta.score, depth: meta.depth, reason: meta.reason ?? '' })
-const equal = (a, b) => ['body', 'score', 'depth', 'reason'].every(name => a[name] === b[name])
+export const fields = ({ body, meta }) => ({ body, score: meta.score, reason: meta.reason ?? '' })
+const equal = (a, b) => ['body', 'score', 'reason'].every(name => a[name] === b[name])
 // 服務保存時會統一換行、補上結尾換行並去掉理由前後的空白。
 const written = value => ({ ...value, body: value.body.replace(/\r\n?/g, '\n').replace(/\n*$/, '\n'), reason: value.reason.trim() })
 const summary = ({ n, meta, stale, problems }) => ({ n, status: meta.status, stale, wrong: problems.length > 0 })
@@ -20,7 +20,7 @@ export class Store {
   saving = new Map()
   notes = new Map() // 沒有保存的原因
   conflicts = new Map() // 檔案目前的版本
-  renewed = new Set() // 定稿時發現標準已更新
+  renewed = new Set() // 定稿時發現題目已更新
   #unsure = new Set() // 保存沒有收到回應，不確定檔案是否已改
   #turn = 0
   #epoch = 0
@@ -70,7 +70,7 @@ export class Store {
         const text = this.storage.get(slot)
         try {
           const { value, base, at = 0 } = JSON.parse(text)
-          return typeof value.body === 'string' && typeof value.reason === 'string' && typeof base === 'string' ? [{ value, base, at, slot, text, stored: true, line: {} }] : []
+          return typeof value.body === 'string' && typeof value.reason === 'string' && typeof base === 'string' ? [{ value: { body: value.body, score: value.score, reason: value.reason }, base, at, slot, text, stored: true, line: {} }] : []
         } catch { return [] }
       }).sort((a, b) => b.at - a.at)
       if (!found.length) continue
@@ -118,7 +118,7 @@ export class Store {
     return true
   }
 
-  // 同一份答案一次只送一個保存。回傳 saved、failed、basis（標準已更新）或 busy。
+  // 同一份答案一次只送一個保存。回傳 saved、failed、basis（題目已更新）或 busy。
   async save(n, status) {
     const { id, basis } = this.current, name = this.name(n)
     if (this.saving.has(name)) return 'busy'
@@ -153,5 +153,5 @@ export class Store {
     if (this.edits.has(this.name(answer.n, id))) return 'dirty'
     return answer.wrong ? 'wrong' : answer.stale ? 'stale' : answer.status === 'confirmed' ? 'done' : ''
   }
-  complete(item) { return item.answers.length >= this.suite.expected && item.answers.every(answer => this.state(item.id, answer) === 'done') }
+  complete(item) { return item.answers.length > 0 && item.answers.every(answer => this.state(item.id, answer) === 'done') }
 }

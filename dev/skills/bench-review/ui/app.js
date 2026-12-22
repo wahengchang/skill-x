@@ -2,7 +2,6 @@ import MarkdownIt from '/markdown-it.mjs'
 import { fields, safeStorage, Store } from '/store.js'
 
 const SCORES = { 1: '不可用', 2: '要大改', 3: '小改可用', 4: '可直接用' }
-const DEPTHS = { too_shallow: '太少', fit: '剛好', too_deep: '太多' }
 
 // 答案是不可信文字：不輸出 HTML、不載入圖片、連結只顯示文字。
 const md = new MarkdownIt({ html: false, linkify: false })
@@ -168,11 +167,11 @@ async function save(n, status) {
     if (outcome !== 'saved') say(`${id} 第 ${n} 份沒有保存，請回到該題查看。`)
     return
   }
-  // 讀到新標準再請使用者決定。使用者若已選了別題，就等回到這一題時再讀。
+  // 讀到新題目再請使用者決定。使用者若已選了別題，就等回到這一題時再讀。
   if (outcome === 'basis') return store.turn === turn ? load(id) : undefined
   // 正在編輯全文時只換按鈕，保留游標與復原紀錄。
-  const old = card(n), { precheck } = saved(n)
-  if (outcome === 'saved' && old.querySelector('textarea.text') && !old.querySelector('.note') && (!precheck || precheck.pass)) old.querySelector('.go').replaceWith(action(n))
+  const old = card(n)
+  if (outcome === 'saved' && old.querySelector('textarea.text') && !old.querySelector('.note')) old.querySelector('.go').replaceWith(action(n))
   else refresh(n)
   if (store.notes.has(name) && !values(n).reason.trim()) card(n).querySelector('.reason').focus()
 }
@@ -182,7 +181,7 @@ function action(n) {
   const { meta, stale } = saved(n)
   const button = (text, className, status) => el('button', { type: 'button', className: 'go ' + className, disabled: !status, onclick: () => save(n, status) }, text)
   if (store.edits.has(key(n))) return button('保存', 'save', 'draft')
-  if (stale) return Object.assign(button('重新定稿', 'stale', 'confirmed'), { title: '定稿後題目或判準有變，請再看一次' })
+  if (stale) return Object.assign(button('重新定稿', 'stale', 'confirmed'), { title: '定稿後題目或背景有變，請再看一次' })
   if (meta.status !== 'confirmed') return button('定稿', '', 'confirmed')
   const undo = button('', 'done', 'draft')
   undo.title = '改回草稿'
@@ -252,7 +251,7 @@ function build(n) {
     return root
   }
 
-  const editing = open.has(name), check = answer.precheck, ai = answer.meta.ai_score
+  const editing = open.has(name), ai = answer.meta.ai_score
   const toggle = () => { if (editing) open.delete(name); else open.add(name); refresh(n); if (!editing) { const area = card(n).querySelector('textarea.text'); area.setSelectionRange(0, 0); area.focus({ preventScroll: true }); area.scrollTop = 0 } }
   let text
   if (editing) text = el('textarea', { className: 'text', value: now.body, spellcheck: false, 'aria-label': '答案', oninput: () => change(n, { body: text.value }) })
@@ -264,7 +263,6 @@ function build(n) {
     text,
     el('button', { type: 'button', className: 'pen', title: editing ? '完成編輯' : '編輯全文', 'aria-label': editing ? '完成編輯' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '✓' : '✎'))
   const foot = el('div', { className: 'foot' })
-  if (check && !check.pass) foot.append(el('p', { className: 'note' }, `初篩：${check.reason}`))
   if (answer.problems.length) foot.append(el('p', { className: 'note' }, `需要修正：${answer.problems.join('；')}`))
   if (store.notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, store.notes.get(name)))
   foot.append(
@@ -291,36 +289,23 @@ function versus(n) {
         el('tr', {}, el('th', {}), el('th', { scope: 'col' }, '檔案版本'), el('th', { scope: 'col' }, '我的版本')),
         row('狀態', status[now.meta.status], store.edits.has(name) ? '未保存' : status[saved(n).meta.status]),
         row('分數', file.score, mine.score),
-        row('內容量', DEPTHS[file.depth], DEPTHS[mine.depth]),
         row('理由', file.reason, mine.reason),
         file.body === mine.body ? row('全文', '相同', '相同') : row('全文', file.body, mine.body))),
   ]
 }
 
-// 不需要審的資訊集中在這裡，打開時才計算。
-function facts() {
-  const good = store.current.answers.filter(answer => !answer.broken)
-  const row = (title, cell) => el('tr', {}, el('th', { scope: 'row' }, title), ...good.map(answer => el('td', {}, cell(answer))))
-  $('facts').querySelector('div').replaceChildren(el('table', {},
-    row('', ({ n }) => `第 ${n} 份`),
-    row('內容量', ({ n }) => pick('pick', `第 ${n} 份內容量`, Object.entries(DEPTHS).map(([value, word]) => [value, `內容量${word}`, word]), values(n).depth, depth => change(n, { depth }))),
-    row('字數', ({ n }) => String([...values(n).body.replace(/\s/g, '')].length)),
-    row('來源', ({ meta }) => meta.origin === 'ai-draft' ? 'AI 起草' : meta.origin ?? '未知'),
-    row('AI 給分', ({ meta }) => String(meta.ai_score ?? '—')),
-    row('程式初篩', ({ precheck }) => !precheck ? '沒有' : precheck.pass ? '通過' : '未通過')),
-  el('p', {}, '內容量：相對於題目要求，寫得太少或太多。初篩只看格式和關鍵字。'))
-}
+$('brief').querySelector('summary').onclick = event => { if ($('brief').classList.contains('bare')) event.preventDefault() }
 $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }
-$('facts').ontoggle = () => { if ($('facts').open && store.current) facts() }
 
 function render() {
   const { suite, current } = store
   marks()
-  const part = (title, text) => el('section', {}, el('h2', {}, title), text)
-  $('facts').open = false
-  if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
-  $('brief').querySelector('summary').replaceChildren(el('span', {}, current.question), el('span', { className: 'open' }))
-  $('brief').querySelector('div').replaceChildren(part('背景', current.source), part('判準', current.criteria.replace(/。(?=.)/g, '。\n')))
+  const more = Boolean(current.source.trim())
+  $('brief').classList.toggle('bare', !more)
+  if (!more) $('brief').open = false
+  else if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
+  $('brief').querySelector('summary').replaceChildren(el('span', {}, current.description && el('small', {}, current.description), current.question), more ? el('span', { className: 'open' }) : '')
+  $('brief').querySelector('div').textContent = current.source
   $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
   widen()
   for (const area of $('main').querySelectorAll('.reason')) fit(area)
@@ -345,7 +330,7 @@ $('stop').onclick = async () => {
   store.discardAll()
   clearInterval(ping)
   $('main').replaceChildren(el('p', {}, '已結束，可以關閉這一頁。'))
-  document.querySelector('header').remove(); $('brief').remove(); delete document.documentElement.dataset.layout
+  document.querySelector('header').remove(); $('brief').remove()
 }
 // 平常靠暫存恢復；只有暫存失敗時才在離開前攔下。
 addEventListener('beforeunload', event => { if (!store.allStored()) event.preventDefault() })

@@ -1,13 +1,11 @@
 // 讀寫 benchmarks/<suite>/。所有路徑都由題號與編號組成，不接受外部傳入的路徑。
 import { createHash, randomBytes } from 'node:crypto'
-import { execFile } from 'node:child_process'
 import * as fs from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import * as YAML from '../vendor/yaml/index.js'
 
 export const STATUS = ['draft', 'confirmed']
-export const DEPTH = ['too_shallow', 'fit', 'too_deep']
 export const PER_CASE = 3
 
 export class UserError extends Error {
@@ -24,7 +22,7 @@ export function parseAnswer(text) {
 }
 
 // 網頁無法代為修正的欄位錯誤，要請使用者直接改檔案。
-const unfixable = meta => (meta.reason != null && typeof meta.reason !== 'string') || (meta.ai_score !== undefined && ![1, 2, 3, 4].includes(meta.ai_score))
+const unfixable = meta => meta.reason != null && typeof meta.reason !== 'string'
 
 // 在原文上只替換一個欄位的值。其他文字（註解、錨點、長數字、換行格式）一個字都不動。
 function setField(head, key, value, eol, block) {
@@ -70,8 +68,6 @@ export function problems(meta, body) {
   const score = value => Number.isInteger(value) && value >= 1 && value <= 4
   if (!STATUS.includes(meta.status)) out.push('status 須為 draft 或 confirmed')
   if (!score(meta.score)) out.push('score 須為 1–4 的整數')
-  if (meta.ai_score !== undefined && !score(meta.ai_score)) out.push('ai_score 須為 1–4 的整數')
-  if (!DEPTH.includes(meta.depth)) out.push('depth 須為 too_shallow、fit 或 too_deep')
   if (meta.reason != null && typeof meta.reason !== 'string') out.push('reason 須為文字，請在檔案中加上引號')
   else if (!meta.reason?.trim()) out.push('理由不可空白')
   if (!body.trim()) out.push('答案不可空白')
@@ -105,25 +101,20 @@ export class Suite {
     try { return fs.readFileSync(fd, 'utf8') } finally { fs.closeSync(fd) }
   }
 
-  // 只有 dev.yaml 列出的題目可見。rubric 其他列一律不回傳，也不提及。
+  // 只有 dev.yaml 列出的題目可見。
   cases() {
     const list = YAML.parse(this.read('cases/dev.yaml'))
     if (!Array.isArray(list)) throw new UserError('dev.yaml 不是題目清單')
-    let rubric = ''
-    try { rubric = this.read('rubric.md') } catch (error) { if (error.code !== 404) throw error }
     // group 可省略。要用就每題都寫，網頁才能依分組切換。
     const grouped = list.filter(item => item?.group !== undefined).length
     if (grouped && (grouped !== list.length || !list.every(({ group }) => typeof group === 'string' && /^[a-z0-9-]{1,20}$/.test(group)))) throw new UserError('dev.yaml 的 group 須每題都有，且只用小寫英文、數字或連字號')
     return list.map(({ description, group, vars }) => {
       const id = vars?.id
       if (!/^[A-Z][0-9]+$/.test(id)) throw new UserError('dev.yaml 有不正確的題號')
-      const row = rubric.split('\n').find(line => line.split('|')[1]?.trim() === id) ?? ''
-      const cells = row.split('|').map(cell => cell.trim())
-      const { question = '', source = '' } = vars
+      const question = String(vars.question ?? ''), source = String(vars.source ?? '')
       return {
-        id, description: description ?? id, group, question, source,
-        precheck: cells[2] ?? '', criteria: cells[3] ?? '',
-        basis: sha(JSON.stringify([question, source, row])).slice(0, 12),
+        id, description: String(description ?? ''), group, question, source,
+        basis: sha(JSON.stringify([question, source])).slice(0, 12),
       }
     })
   }
@@ -161,13 +152,13 @@ export class Suite {
     if (now.broken) throw new UserError('檔案格式有誤，請先直接修正檔案', 409)
     if (now.hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: now })
 
-    if (input.status === 'confirmed' && input.basis !== item.basis) throw new UserError('題目或判準剛更新過。請看過上方的新標準，再定稿一次。', 409, { basis: true })
+    if (input.status === 'confirmed' && input.basis !== item.basis) throw new UserError('題目或背景剛更新過。請看過上方的新內容，再定稿一次。', 409, { basis: true })
     if (typeof input.reason !== 'string' || typeof input.body !== 'string') throw new UserError('理由和答案須為文字', 422)
 
     const { body } = input
     // 理由沒動過就保留原文，包括前後空白。
     const reason = input.reason === now.meta.reason ? input.reason : input.reason.trim()
-    const patch = { status: input.status, score: input.score, depth: input.depth, reason, basis: input.status === 'confirmed' ? item.basis : undefined }
+    const patch = { status: input.status, score: input.score, reason, basis: input.status === 'confirmed' ? item.basis : undefined }
     const wrong = problems({ ...now.meta, ...patch }, body)
     if (wrong.length) throw new UserError(wrong.join('；'), 422)
 
@@ -186,21 +177,6 @@ export class Suite {
     return this.answer(item, n)
   }
 
-  // 初篩程式屬於 repo，視為可信程式：不能寫檔、讀其他檔案或啟動程式，但 Node 24 無法限制它連線。
-  precheck(id, body) {
-    let file
-    try { file = this.inside('checks.cjs') } catch { return Promise.resolve(null) }
-    const code = `const c=require(process.argv[1]);let s='';process.stdin.setEncoding('utf8').on('data',d=>s+=d).on('end',()=>{const r=c(s,{vars:{id:process.argv[2]}});process.stdout.write(JSON.stringify({pass:!!r.pass,reason:String(r.reason)}))})`
-    return new Promise(resolve => {
-      const child = execFile(process.execPath, ['--permission', '--allow-fs-read=' + file, '-e', code, file, id],
-        { timeout: 5000, env: {} }, (error, stdout) => {
-          try { resolve(JSON.parse(stdout)) } catch { resolve({ pass: null, reason: '初篩程式無法執行' }) }
-        })
-      child.stdin.on('error', () => {})
-      child.stdin.end(body)
-    })
-  }
-
   check() {
     const report = { errors: [], notes: [], total: 0, confirmed: 0 }
     for (const item of this.cases()) {
@@ -212,7 +188,7 @@ export class Suite {
         for (const problem of answer.problems) report.errors.push(`${label}：${problem}`)
         if (answer.meta.status === 'confirmed') report.confirmed++
         else report.notes.push(`${label}：尚未定稿`)
-        if (answer.stale) report.notes.push(`${label}：定稿後題目或判準有變，需複查`)
+        if (answer.stale) report.notes.push(`${label}：定稿後題目或背景有變，需複查`)
       }
     }
     return report

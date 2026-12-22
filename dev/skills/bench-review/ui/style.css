@@ -40,20 +40,15 @@ nav .all{padding:5px 10px;color:var(--good)}
 .menu button:hover:not(:disabled){background:var(--line)}
 .ai{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--act);vertical-align:middle}
 
-#facts>div{width:max-content;max-width:92vw}
-#facts table{border-collapse:collapse}
-#facts th,#facts td{padding:5px 10px 5px 0;text-align:left;font-weight:400}
-#facts th,#facts p{color:var(--soft)}
-#facts .pick button{padding:3px 8px}
-
 #brief{padding:0 16px 14px;font-size:14px}
 #brief>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 14px;border-radius:8px;background:var(--card);font-size:16px}
 #brief .open{flex:none;color:var(--soft);font-size:14px}
-#brief .open::before{content:"背景與判準 ▾"}
+#brief .open::before{content:"背景 ▾"}
 #brief[open] .open::before{content:"收起 ▴"}
 #brief>summary:hover .open{color:var(--ink)}
-#brief>div{display:grid;grid-template-columns:1.6fr 1fr;gap:24px;max-height:38vh;overflow:auto;padding:12px 14px 4px;white-space:pre-wrap}
-#brief h2{font-size:13px;color:var(--soft);font-weight:500}
+#brief small{margin-right:12px;color:var(--soft);font-size:14px}
+#brief.bare>summary{cursor:default}
+#brief>div{max-height:38vh;overflow:auto;padding:12px 14px 4px;white-space:pre-wrap}
 
 #stage{flex:1;min-height:0;display:flex;flex-direction:column}
 main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 16px 16px}
@@ -84,9 +79,6 @@ textarea.text{border:0;border-radius:10px 10px 0 0;background:none;resize:none;f
 .go.stale{color:var(--warn)}
 .note{margin:0 4px;color:var(--warn);font-size:14px}
 .note button{padding:2px 8px;margin-right:4px;background:var(--well)}
-.pick{display:flex;gap:2px}
-.pick button{flex:1;padding:4px 0}
-.pick [aria-pressed=true]{background:var(--act);color:var(--on)}
 
 .doc>:first-child{margin-top:0}
 .doc h1,.doc h2,.doc h3,.doc h4{font-size:15px;font-weight:600;margin:1.4em 0 .3em;color:var(--ink)}
@@ -131,6 +123,5 @@ textarea.text{border:0;border-radius:10px 10px 0 0;background:none;resize:none;f
   body{height:auto;min-height:100vh}
   main,main[data-wide]{grid-template-columns:minmax(0,1fr)}
   article{min-height:70vh;max-height:90vh}
-  #brief>div{grid-template-columns:1fr}
 }
 article>.note{margin:12px 16px 0}
