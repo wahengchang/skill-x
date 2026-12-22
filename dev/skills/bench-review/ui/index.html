@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>答案修訂</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <nav id="cases" aria-label="題目"></nav>
+  <div class="aside">
+  <details class="menu" id="facts">
+    <summary aria-label="其他資訊" title="其他資訊，不需要審">ⓘ</summary>
+    <div></div>
+  </details>
+  <details class="menu" id="more">
+    <summary aria-label="更多" title="更多">⋯</summary>
+    <div>
+      <p>1 不可用<br>2 要大改<br>3 小改可用<br>4 可直接用</p>
+      <p><i class="ai"></i> AI 建議的分數</p>
+      <button id="order" type="button"></button>
+      <button id="reload" type="button">重新載入檔案</button>
+      <button id="stop" type="button">結束</button>
+    </div>
+  </details>
+  </div>
+</header>
+<div id="stage">
+  <details id="brief"><summary></summary><div></div></details>
+  <main id="main"></main>
+</div>
+<dialog id="zoom" aria-label="放大圖表"></dialog>
+<p id="message" role="status"></p>
+</body>
+</html>

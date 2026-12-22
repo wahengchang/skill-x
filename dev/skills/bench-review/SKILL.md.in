@@ -1,0 +1,53 @@
+---
+name: bench-review
+description: 使用者明確呼叫 $bench-review 時，為 benchmarks 題目起草多份不同品質的答案與分數，或打開本機網頁讓使用者修訂與定稿。
+---
+
+# 答案起草與修訂
+
+AI 起草答案和建議分數，使用者在本機網頁修改，定稿後隨 Git 維護。每份答案是 `benchmarks/<suite>/answers/<題號>/<編號>.md`，檔案是唯一來源，網頁只是編輯介面。
+
+## 開啟網頁
+
+在 repo 內執行本 skill 目錄的 `scripts/open.sh <suite>`，例如 `say-x`。它會重用已啟動的服務，有 Orca 時直接開頁，否則把印出的網址交給使用者。網址含本次服務的密碼，不要寫進檔案。
+
+檢查格式和定稿進度用 `scripts/open.sh <suite> --check`。
+
+## 起草答案
+
+1. 讀該題的 `cases/dev.yaml` 和 `rubric.md` 對應列。只處理 `dev.yaml` 內的題目，不讀 `cases/holdout.yaml`、`private/`，也不處理 rubric 中其他題號。
+2. 每題三份，品質要有明顯差距。有實際模型回答時，原文照錄為其中一份，`origin` 填 run 名稱，不修改原報告。
+3. 較差的答案要像真實會犯的錯，例如順序顛倒、捏造規格、箭頭方向錯誤、過度冗長。避免一看就知道是亂寫的內容。
+4. 依判準給 1–4 分，`score` 與 `ai_score` 填相同值。理由指出具體位置或錯誤，讓使用者能核對。深度與分數分開判斷。
+5. 一律標為 `draft`。只有使用者能定稿。既有檔案可能已被使用者修改，未經要求不覆寫。
+6. 執行 `--check`，再打開網頁。
+
+```markdown
+---
+status: draft
+score: 3
+ai_score: 3
+depth: too_deep
+reason: 事實正確，但結尾重複前文。
+origin: ai-draft
+---
+答案全文
+```
+
+| 欄位 | 值 |
+| --- | --- |
+| `score` | 4 可直接用，3 小改可用，2 要大改，1 不可用 |
+| `ai_score` | 起草時的建議分數，之後不改，用來比較 AI 與使用者的判斷 |
+| `depth` | 內容量：`too_shallow` 太少、`fit` 剛好、`too_deep` 太多，相對於題目要求的深度 |
+| `origin` | `ai-draft` 或實際 run 名稱 |
+| `basis` | 定稿時由工具寫入，是題目與判準的雜湊。之後不符就標示「需複查」 |
+
+## 使用定稿
+
+已定稿且 4 分的答案可作為正例，1–2 分可作為反例，`reason` 是評分依據。草稿或標示「需複查」的答案不作為評測依據。
+
+提交前先執行 `--check`，列出尚未定稿的項目，並提醒使用者推送後內容會公開。使用者要求時才提交。
+
+## 更新工具後
+
+在 repo 根目錄執行 `node --test dev/skills/bench-review/test/bench-review.test.mjs`。套件來源見 [vendor/README.md](vendor/README.md)。
