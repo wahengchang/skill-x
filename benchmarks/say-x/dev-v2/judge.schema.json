@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "C": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "U": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "H": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "D": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "depth": {
+      "type": "string",
+      "enum": [
+        "fit",
+        "too_shallow",
+        "too_deep"
+      ]
+    },
+    "facts": {
+      "type": "boolean"
+    },
+    "task": {
+      "type": "boolean"
+    },
+    "format": {
+      "type": "boolean"
+    },
+    "arrows": {
+      "type": "string",
+      "enum": [
+        "na",
+        "pass",
+        "fail",
+        "unknown"
+      ]
+    },
+    "graph_reason": {
+      "type": "string"
+    },
+    "tail": {
+      "type": "boolean"
+    },
+    "quote": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "C",
+    "U",
+    "H",
+    "D",
+    "depth",
+    "facts",
+    "task",
+    "format",
+    "arrows",
+    "graph_reason",
+    "tail",
+    "quote",
+    "reason"
+  ]
+}

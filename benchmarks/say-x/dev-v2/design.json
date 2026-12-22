@@ -1,0 +1,24 @@
+{
+  "version": "orders-dev@2",
+  "split": "dev",
+  "model": "gpt-6.3-astra",
+  "judge": "gpt-6.3-astra",
+  "effort": "medium",
+  "node": "v24.21.0",
+  "cli": "codex-cli 0.166.0",
+  "repeats": 3,
+  "concurrency": 4,
+  "timeout_ms": 240000,
+  "temperature": null,
+  "seed": null,
+  "cache": "fresh sessions, server cache uncontrolled",
+  "controls": {
+    "S06": "light",
+    "S07": "medium",
+    "S08": "heavy"
+  },
+  "stem": "用繁體中文向新同事解釋這個下單流程，讓他知道商店如何完成一筆訂單。只用純文字，不用圖表。",
+  "source": "orders@1",
+  "difficulty": null,
+  "approvals": []
+}
