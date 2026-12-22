@@ -3,12 +3,13 @@ import * as fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Suite, UserError } from './suite.mjs'
+import { PER_CASE, Suite, UserError } from './suite.mjs'
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const STATIC = {
   '/': ['ui/index.html', 'text/html'],
   '/app.js': ['ui/app.js', 'text/javascript'],
+  '/store.js': ['ui/store.js', 'text/javascript'],
   '/style.css': ['ui/style.css', 'text/css'],
   '/diagram.html': ['ui/diagram.html', 'text/html'],
   '/diagram.js': ['ui/diagram.js', 'text/javascript'],
@@ -46,7 +47,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     const route = `${request.method} ${url.pathname}`
     if (route === 'GET /api/suite') {
       return {
-        suite: suite.name,
+        suite: suite.name, expected: PER_CASE,
         cases: suite.cases().map(item => ({
           id: item.id, description: item.description,
           answers: suite.answers(item).map(({ n, meta, stale, problems }) => ({ n, status: meta.status, stale, wrong: problems.length > 0 })),

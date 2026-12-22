@@ -25,6 +25,7 @@ nav .all{padding:5px 10px;color:var(--good)}
 .dots i{width:7px;height:7px;border-radius:50%;border:1px solid var(--soft)}
 .dots .done{background:var(--good);border-color:var(--good)}
 .dots .dirty{background:var(--warn);border-color:var(--warn);border-radius:1px}
+.dots .wrong{background:none;border:2px solid var(--warn);border-radius:1px}
 .dots .stale{border:2px solid var(--warn)}
 
 .aside{display:flex;gap:2px}
@@ -104,6 +105,10 @@ textarea.text{border:0;border-radius:10px 10px 0 0;background:none;resize:none;f
 .doc table{border-collapse:collapse;font-size:14px;display:block;overflow-x:auto}
 .doc th,.doc td{border-bottom:1px solid var(--line);padding:5px 12px 5px 0;text-align:left;vertical-align:top}
 .doc .plain{white-space:pre-wrap;font:14px/1.75 var(--mono)}
+.versus table{display:table;width:100%;table-layout:fixed}
+.versus th:first-child{width:4.5em;color:var(--soft);font-weight:400}
+.versus td{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft)}
+.versus .differs td{color:var(--ink);background:var(--well);padding-left:8px}
 #message{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:8px;background:var(--warn);color:#241a06;z-index:9}
 #message.brief{background:var(--well);color:var(--good)}
 #message:empty{display:none}

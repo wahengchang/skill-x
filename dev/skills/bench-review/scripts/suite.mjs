@@ -3,12 +3,12 @@ import { createHash, randomBytes } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import * as fs from 'node:fs'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import * as YAML from '../vendor/yaml/index.js'
 
 export const STATUS = ['draft', 'confirmed']
 export const DEPTH = ['too_shallow', 'fit', 'too_deep']
 export const PER_CASE = 3
-const FIELDS = ['status', 'score', 'ai_score', 'depth', 'reason', 'origin', 'basis']
 
 export class UserError extends Error {
   constructor(message, code = 400, data) { super(message); this.code = code; this.data = data }
@@ -23,11 +23,46 @@ export function parseAnswer(text) {
   return { meta, body: match[2] }
 }
 
-export function formatAnswer(meta, body) {
-  const ordered = {}
-  for (const key of FIELDS) if (meta[key] !== undefined) ordered[key] = meta[key]
-  for (const key of Object.keys(meta)) if (!(key in ordered) && meta[key] !== undefined) ordered[key] = meta[key]
-  return `---\n${YAML.stringify(ordered, { lineWidth: 0 })}---\n${body.replace(/\r\n?/g, '\n').replace(/\n*$/, '\n')}`
+// 網頁無法代為修正的欄位錯誤，要請使用者直接改檔案。
+const unfixable = meta => (meta.reason != null && typeof meta.reason !== 'string') || (meta.ai_score !== undefined && ![1, 2, 3, 4].includes(meta.ai_score))
+
+// 在原文上只替換一個欄位的值。其他文字（註解、錨點、長數字、換行格式）一個字都不動。
+function setField(head, key, value, eol, block) {
+  const pair = YAML.parseDocument(head).contents.items.find(item => item.key?.value === key)
+  // 區塊寫法（| 或 >）的註解在第一行，改成單行寫法並把註解接在後面。
+  const note = pair?.value ? /^[|>][^\s#]*([ \t]+#[^\r\n]*)/.exec(head.slice(pair.value.range[0]))?.[1] ?? '' : ''
+  const line = YAML.stringify({ [key]: value }, { lineWidth: 0, ...((!block || note) && { blockQuote: false }) }).replace(/\n$/, '').replaceAll('\n', eol)
+  if (!pair) return value === undefined ? head : head + eol + line
+  if (value === undefined) {
+    const start = head.lastIndexOf('\n', pair.key.range[0]) + 1, last = pair.value.range[1], end = head.indexOf('\n', head[last - 1] === '\n' ? last - 1 : last)
+    return end < 0 ? head.slice(0, start).replace(/\r?\n$/, '') : head.slice(0, start) + head.slice(end + 1)
+  }
+  const [start, end] = pair.value.range
+  const gap = /\s/.test(head[start - 1]) ? '' : ' ', tail = /(\r?\n)*$/.exec(head.slice(start, end))[0]
+  return head.slice(0, start) + gap + line.slice(key.length + 2) + note + tail + (head[end] === '#' ? ' ' : '') + head.slice(end)
+}
+
+export function updateAnswer(text, patch, body) {
+  const [, head, old] = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
+  const lf = value => value.replace(/\r\n?/g, '\n')
+  const eol = /^---\r\n/.test(text) ? '\r\n' : '\n'
+  const before = YAML.parse(head)
+  const nextBody = lf(body) === lf(old) ? old : lf(body).replace(/\n*$/, '\n').replaceAll('\n', eol)
+  // 寫入前重新解析：指定的欄位要正確，其他欄位不能受影響。否則寧可不寫。
+  const want = { ...before, ...patch }
+  const right = candidate => {
+    try {
+      const { meta, body } = parseAnswer(candidate)
+      return body === nextBody && [...new Set([...Object.keys(want), ...Object.keys(meta)])].every(key => isDeepStrictEqual(meta[key], want[key]))
+    } catch { return false }
+  }
+  for (const block of [true, false]) {
+    let next = head
+    for (const [key, value] of Object.entries(patch)) if (before[key] !== value) next = setField(next, key, value, eol, block)
+    const candidate = `---${eol}${next}${eol}---${eol}${nextBody}`
+    if (right(candidate)) return candidate
+  }
+  throw new UserError('這個檔案的欄位用了特殊的 YAML 寫法，自動修改會影響其他欄位。請直接修改檔案', 422)
 }
 
 export function problems(meta, body) {
@@ -37,7 +72,8 @@ export function problems(meta, body) {
   if (!score(meta.score)) out.push('score 須為 1–4 的整數')
   if (meta.ai_score !== undefined && !score(meta.ai_score)) out.push('ai_score 須為 1–4 的整數')
   if (!DEPTH.includes(meta.depth)) out.push('depth 須為 too_shallow、fit 或 too_deep')
-  if (typeof meta.reason !== 'string' || !meta.reason.trim()) out.push('理由不可空白')
+  if (meta.reason != null && typeof meta.reason !== 'string') out.push('reason 須為文字，請在檔案中加上引號')
+  else if (!meta.reason?.trim()) out.push('理由不可空白')
   if (!body.trim()) out.push('答案不可空白')
   if (meta.status === 'confirmed' && !meta.basis) out.push('定稿缺少 basis')
   return out
@@ -102,12 +138,11 @@ export class Suite {
       .map(Number).sort((a, b) => a - b)
   }
 
-  answer(item, n) {
-    const text = this.read(`answers/${item.id}/${n}.md`)
+  answer(item, n, text = this.read(`answers/${item.id}/${n}.md`)) {
     const base = { n, hash: sha(text) }
     try {
       const { meta, body } = parseAnswer(text)
-      return { ...base, meta, body, problems: problems(meta, body), stale: meta.status === 'confirmed' && meta.basis !== item.basis }
+      return { ...base, meta, body, problems: problems(meta, body), stale: meta.status === 'confirmed' && meta.basis !== item.basis, ...(unfixable(meta) && { broken: true }) }
     } catch (error) {
       return { ...base, meta: {}, body: text, problems: [error.message], stale: false, broken: true }
     }
@@ -118,22 +153,27 @@ export class Suite {
   save(id, n, input) {
     const item = this.case(id)
     if (!this.numbers(id).includes(n)) throw new UserError('沒有這份答案', 404)
-    const now = this.answer(item, n)
+    const text = this.read(`answers/${id}/${n}.md`)
+    const now = this.answer(item, n, text)
     if (now.broken) throw new UserError('檔案格式有誤，請先直接修正檔案', 409)
     if (now.hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: now })
 
-    const meta = { ...now.meta, status: input.status, score: input.score, depth: input.depth, reason: String(input.reason ?? '').trim() }
-    delete meta.basis
-    if (meta.status === 'confirmed') meta.basis = item.basis
-    const body = String(input.body ?? '')
-    const wrong = problems(meta, body)
+    if (input.status === 'confirmed' && input.basis !== item.basis) throw new UserError('題目或判準剛更新過。請看過上方的新標準，再定稿一次。', 409, { basis: true })
+    if (typeof input.reason !== 'string' || typeof input.body !== 'string') throw new UserError('理由和答案須為文字', 422)
+
+    const { body } = input
+    // 理由沒動過就保留原文，包括前後空白。
+    const reason = input.reason === now.meta.reason ? input.reason : input.reason.trim()
+    const patch = { status: input.status, score: input.score, depth: input.depth, reason, basis: input.status === 'confirmed' ? item.basis : undefined }
+    const wrong = problems({ ...now.meta, ...patch }, body)
     if (wrong.length) throw new UserError(wrong.join('；'), 422)
 
+    const next = updateAnswer(text, patch, body)
     const dir = this.inside('answers/' + id)
     const temp = path.join(dir, `.tmp-${randomBytes(6).toString('hex')}`)
     try {
       const fd = fs.openSync(temp, 'wx', 0o644)
-      try { fs.writeFileSync(fd, formatAnswer(meta, body)); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+      try { fs.writeFileSync(fd, next); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
       if (this.answer(item, n).hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: this.answer(item, n) })
       fs.renameSync(temp, path.join(dir, n + '.md'))
     } catch (error) {
@@ -143,11 +183,11 @@ export class Suite {
     return this.answer(item, n)
   }
 
-  // 初篩程式屬於 repo，只能讀自己，不能寫檔或啟動其他程式。
+  // 初篩程式屬於 repo，視為可信程式：不能寫檔、讀其他檔案或啟動程式，但 Node 24 無法限制它連線。
   precheck(id, body) {
     let file
     try { file = this.inside('checks.cjs') } catch { return Promise.resolve(null) }
-    const code = `const c=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=c(s,{vars:{id:process.argv[2]}});process.stdout.write(JSON.stringify({pass:!!r.pass,reason:String(r.reason)}))})`
+    const code = `const c=require(process.argv[1]);let s='';process.stdin.setEncoding('utf8').on('data',d=>s+=d).on('end',()=>{const r=c(s,{vars:{id:process.argv[2]}});process.stdout.write(JSON.stringify({pass:!!r.pass,reason:String(r.reason)}))})`
     return new Promise(resolve => {
       const child = execFile(process.execPath, ['--permission', '--allow-fs-read=' + file, '-e', code, file, id],
         { timeout: 5000, env: {} }, (error, stdout) => {

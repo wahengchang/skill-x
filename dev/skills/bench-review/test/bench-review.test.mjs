@@ -4,11 +4,12 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
-import { formatAnswer, parseAnswer, Suite } from '../scripts/suite.mjs'
+import { parseAnswer, Suite, updateAnswer } from '../scripts/suite.mjs'
 import { createServer, preferredPort } from '../scripts/server.mjs'
 
 const DRAFT = { status: 'draft', score: 3, ai_score: 3, depth: 'fit', reason: '理由：含 # 與 "引號"', origin: 'ai-draft' }
 const BODY = '第一行\n\n  ├─ 縮排\n---\n結尾\n'
+const formatAnswer = (meta, body) => `---\n${Object.entries(meta).map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`).join('')}---\n${body.replace(/\n*$/, '\n')}`
 let root, dir, suite, server, token, port
 
 beforeEach(async () => {
@@ -29,7 +30,7 @@ afterEach(() => { server.close(); fs.rmSync(root, { recursive: true, force: true
 
 const file = () => path.join(dir, 'answers/S01/1.md')
 const current = () => suite.answer(suite.case('S01'), 1)
-const input = patch => ({ id: 'S01', n: 1, hash: current().hash, status: 'draft', score: 2, depth: 'too_deep', reason: '新理由', body: BODY, ...patch })
+const input = patch => ({ id: 'S01', n: 1, hash: current().hash, status: 'draft', score: 2, depth: 'too_deep', reason: '新理由', body: BODY, basis: suite.case('S01').basis, ...patch })
 // 用 http 而非 fetch，才能指定 Host 與 Origin。
 const send = (method, url, { headers = {}, data } = {}) => new Promise((resolve, reject) => {
   const base = { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'X-Token': token, 'Content-Type': 'application/json' }
@@ -42,7 +43,7 @@ const send = (method, url, { headers = {}, data } = {}) => new Promise((resolve,
 })
 
 test('存檔格式可以來回轉換，內文不變', () => {
-  const { meta, body } = parseAnswer(formatAnswer(DRAFT, BODY))
+  const { meta, body } = parseAnswer(updateAnswer(formatAnswer({ status: 'draft' }, 'x'), DRAFT, BODY))
   assert.deepEqual(meta, DRAFT)
   assert.equal(body, BODY)
 })
@@ -134,6 +135,85 @@ test('同一題組固定使用同一個埠號', () => {
   assert.equal(preferredPort(root, 'demo'), preferredPort(root, 'demo'))
   assert.notEqual(preferredPort(root, 'demo'), preferredPort(root, 'other'))
   assert.ok(preferredPort(root, 'demo') >= 20000 && preferredPort(root, 'demo') < 32000)
+})
+
+test('題目或判準在開頁後改變，不能直接定稿', () => {
+  const stale = input({ status: 'confirmed' }), before = fs.readFileSync(file(), 'utf8')
+  const rubric = path.join(dir, 'rubric.md'), old = fs.readFileSync(rubric, 'utf8')
+  fs.writeFileSync(rubric, old.replace('乙。', '新條件。'))
+  assert.throws(() => suite.save('S01', 1, stale), error => error.code === 409 && error.data.basis)
+  assert.throws(() => suite.save('S01', 1, { ...stale, basis: undefined }), /標準/)
+  assert.equal(fs.readFileSync(file(), 'utf8'), before)
+  fs.writeFileSync(rubric, old.replace('祕密條件', '無關的變動'))
+  assert.equal(suite.save('S01', 1, stale).meta.status, 'confirmed')
+})
+
+test('網頁無法修正的欄位錯誤不會被定稿覆寫', () => {
+  for (const bad of ['reason: {because: MISSING}', 'reason: [a]', 'reason: 好\nai_score: 9']) {
+    const text = `---\nstatus: draft\nscore: 3\ndepth: fit\n${bad}\n---\n結尾\n`
+    fs.writeFileSync(file(), text)
+    assert.equal(current().broken, true)
+    assert.throws(() => suite.save('S01', 1, input({ status: 'confirmed' })), /直接修正檔案/)
+    assert.equal(fs.readFileSync(file(), 'utf8'), text)
+  }
+  fs.writeFileSync(file(), formatAnswer(DRAFT, BODY))
+  assert.throws(() => suite.save('S01', 1, input({ reason: { a: 1 } })), /須為文字/)
+})
+
+test('只改有變動的部分：註解、CRLF、尾端空行與理由空白都保留', () => {
+  const text = '---\r\n# 開頭註解\r\nstatus: draft # 我的註記\r\nscore: 3\r\nai_score: 3\r\ndepth: fit\r\nreason: " why "\r\n---\r\nbody\r\n\r\n'
+  fs.writeFileSync(file(), text)
+  const same = patch => input({ score: 3, depth: 'fit', reason: ' why ', body: 'body\n\n', ...patch })
+  suite.save('S01', 1, same())
+  assert.equal(fs.readFileSync(file(), 'utf8'), text)
+  suite.save('S01', 1, same({ score: 2 }))
+  assert.equal(fs.readFileSync(file(), 'utf8'), text.replace('score: 3\r\nai', 'score: 2\r\nai'))
+  suite.save('S01', 1, same({ status: 'confirmed' }))
+  suite.save('S01', 1, same())
+  assert.equal(fs.readFileSync(file(), 'utf8'), text)
+})
+
+test('理由改成需要引號的內容再改回，檔案與原本相同', () => {
+  const text = '---\nstatus: draft\nscore: 3\ndepth: fit\nreason: 原本的理由\n---\nbody\n'
+  fs.writeFileSync(file(), text)
+  const same = reason => input({ score: 3, depth: 'fit', body: 'body\n', reason })
+  for (const reason of ['含: 冒號 # 井號', 'true', '多行\n第二行']) {
+    assert.equal(suite.save('S01', 1, same(reason)).meta.reason, reason)
+    suite.save('S01', 1, same('原本的理由'))
+    assert.equal(fs.readFileSync(file(), 'utf8'), text)
+  }
+})
+
+test('不影響其他欄位：錨點、別名、長數字與型別標籤', () => {
+  const write = head => { const text = `---\nstatus: draft\n${head}\ndepth: fit\n---\nbody\n`; fs.writeFileSync(file(), text); return text }
+  const save = patch => suite.save('S01', 1, input({ score: 3, depth: 'fit', reason: 'abc', body: 'body\n', ...patch }))
+  for (const head of ['score: &n 3\nai_score: *n\nreason: abc', 'score: 3\nreason: &r abc\norigin: *r', 'score: !!str "3"\nreason: abc']) {
+    const text = write(head)
+    assert.throws(() => save({ score: 2, reason: 'xyz' }), error => error.code === 422 && /特殊的 YAML/.test(error.message))
+    assert.equal(fs.readFileSync(file(), 'utf8'), text)
+  }
+  const alias = write('ai_score: &n 3\nscore: *n\nreason: abc')
+  save({ score: 2 })
+  assert.equal(fs.readFileSync(file(), 'utf8'), alias.replace('*n', '2'))
+  write('score: 3 # 註\norigin: 9999999999999999999\nother: 9007199254740993\nreason: >-\n  abc')
+  save({ score: 2, reason: '第一行\n第二行: #' })
+  assert.match(fs.readFileSync(file(), 'utf8'), /score: 2 # 註\norigin: 9999999999999999999\nother: 9007199254740993\n/)
+  assert.equal(current().meta.reason, '第一行\n第二行: #')
+  save()
+  assert.equal(current().meta.reason, 'abc')
+  const noted = write('score: 3\nreason: |- # 手寫備註\n  abc')
+  save({ reason: 'xyz' })
+  assert.equal(fs.readFileSync(file(), 'utf8'), noted.replace('|- # 手寫備註\n  abc', 'xyz # 手寫備註'))
+  const block = write('score: 3\nreason: abc\nbasis: |-\n  old\n# 獨立註解')
+  save({ score: 2 })
+  assert.equal(fs.readFileSync(file(), 'utf8'), block.replace('basis: |-\n  old\n', '').replace('score: 3', 'score: 2'))
+  write('score: 3\nreason: # 還沒寫')
+  assert.equal(save({ reason: '補上' }).meta.reason, '補上')
+})
+
+test('長篇中文與 emoji 完整傳給初篩', async () => {
+  fs.writeFileSync(path.join(dir, 'checks.cjs'), "module.exports=o=>({pass:/^(字😀)+$/u.test(o),reason:String(o.length)})\n")
+  assert.deepEqual(await suite.precheck('S01', '字😀'.repeat(40000)), { pass: true, reason: '120000' })
 })
 
 test('--check 分辨格式錯誤與尚未定稿', () => {

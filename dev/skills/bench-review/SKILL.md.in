@@ -46,8 +46,10 @@ origin: ai-draft
 
 已定稿且 4 分的答案可作為正例，1–2 分可作為反例，`reason` 是評分依據。草稿或標示「需複查」的答案不作為評測依據。
 
+開啟網頁會自動執行該 suite 的 `checks.cjs` 做初篩。它不能寫檔或讀其他檔案，但可以連線，因此只開啟來源可信的 suite；`checks.cjs` 若來自未審核的分支，先讀過再開。
+
 提交前先執行 `--check`，列出尚未定稿的項目，並提醒使用者推送後內容會公開。使用者要求時才提交。
 
 ## 更新工具後
 
-在 repo 根目錄執行 `node --test dev/skills/bench-review/test/bench-review.test.mjs`。套件來源見 [vendor/README.md](vendor/README.md)。
+在 repo 根目錄執行 `node --test dev/skills/bench-review/test/bench-review.test.mjs dev/skills/bench-review/test/store.test.mjs`。套件來源見 [vendor/README.md](vendor/README.md)。

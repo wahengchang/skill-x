@@ -1,4 +1,5 @@
 import MarkdownIt from '/markdown-it.mjs'
+import { fields, safeStorage, Store } from '/store.js'
 
 const SCORES = { 1: '不可用', 2: '要大改', 3: '小改可用', 4: '可直接用' }
 const DEPTHS = { too_shallow: '太少', fit: '剛好', too_deep: '太多' }
@@ -18,8 +19,9 @@ md.renderer.rules.fence = (tokens, i, ...rest) => tokens[i].info.trim() === 'mer
   ? `<figure data-code="${escapeHtml(tokens[i].content)}"></figure>`
   : fence(tokens, i, ...rest)
 
+const session = safeStorage(() => sessionStorage), local = safeStorage(() => localStorage)
 let token = location.hash.slice(1)
-if (token) { sessionStorage.setItem('token', token); history.replaceState(null, '', '/') } else token = sessionStorage.getItem('token') ?? ''
+if (token) { session.set('token', token); history.replaceState(null, '', '/') } else token = session.get('token') ?? ''
 
 const $ = id => document.getElementById(id)
 const el = (tag, props = {}, ...children) => {
@@ -80,47 +82,25 @@ function setOrder(value) {
   document.documentElement.dataset.order = judge ? 'judge' : 'read'
   $('order').textContent = judge ? '改成先讀答案' : '改成先看評分'
 }
-setOrder(localStorage.getItem('order') === 'judge')
+setOrder(local.get('order') === 'judge')
 
-let suite, current, touched
-const edits = new Map() // 「題號/編號」→ 未保存的修改，換題時不會遺失
-const bases = new Map() // 開始修改時的檔案雜湊；保存時以它比對，不會蓋掉期間的外部修改
-// 未保存的修改同時暫存在瀏覽器，關掉分頁或重新整理後可以恢復。
-const slot = name => `edit/${suite.suite}/${name}`
-function keep(name, value, base) {
-  edits.set(name, value)
-  bases.set(name, base)
-  try { localStorage.setItem(slot(name), JSON.stringify({ value, base })) } catch { say('瀏覽器無法暫存，請記得保存。') }
-}
-function drop(name) {
-  edits.delete(name)
-  bases.delete(name)
-  localStorage.removeItem(slot(name))
-}
-function restore() {
-  for (const item of suite.cases) for (const { n } of item.answers) {
-    const name = `${item.id}/${n}`
-    try {
-      const { value, base } = JSON.parse(localStorage.getItem(slot(name)))
-      edits.set(name, value)
-      bases.set(name, base)
-    } catch { /* 沒有暫存 */ }
-  }
-  return edits.size
-}
 const open = new Set() // 正在編輯全文的答案
-const notes = new Map() // 每份答案的錯誤訊息
-const conflicts = new Map() // 「題號/編號」→ { now, file }
+let touched
 
 async function call(method, path, data) {
   let response
   try {
     response = await fetch(path, { method, headers: { 'X-Token': token, ...(data && { 'Content-Type': 'application/json' }) }, body: data && JSON.stringify(data) })
-  } catch { throw new Error('服務已停止。修改已暫存，重新開啟這個工具就會恢復。') }
+  } catch {
+    throw new Error(!store.edits.size ? '服務已停止，請重新開啟這個工具。'
+      : store.allStored() ? '服務已停止。修改暫存在這個瀏覽器，重新開啟後會恢復；重要內容請先複製。'
+        : '服務已停止，而且有修改無法暫存。請先複製內容，不要關閉這一頁。')
+  }
   const result = await response.json()
   if (!response.ok) throw Object.assign(new Error(result.error), { status: response.status, data: result })
   return result
 }
+const store = new Store({ call, storage: local })
 let fading
 const say = (text, brief) => {
   clearTimeout(fading)
@@ -129,72 +109,70 @@ const say = (text, brief) => {
   if (brief) fading = setTimeout(() => say(''), 2500)
 }
 
-const key = n => `${current.id}/${n}`
-const saved = n => current.answers.find(answer => answer.n === n)
-const fields = answer => ({ body: answer.body, score: answer.meta.score, depth: answer.meta.depth, reason: answer.meta.reason ?? '' })
-const values = n => edits.get(key(n)) ?? fields(saved(n))
+const key = n => store.name(n)
+const saved = n => store.saved(n)
+const values = n => store.values(n)
 
 function change(n, patch) {
-  const next = { ...values(n), ...patch }
+  store.change(n, patch)
   touched = n
-  const same = Object.entries(fields(saved(n))).every(([name, value]) => next[name] === value)
-  if (same) drop(key(n)); else keep(key(n), next, bases.get(key(n)) ?? saved(n).hash)
   marks()
   card(n)?.querySelector('.go')?.replaceWith(action(n))
+  if (!store.allStored()) say('瀏覽器無法暫存，請記得保存。')
 }
 
+const STATES = { done: '已定稿', dirty: '未保存', wrong: '格式有誤', stale: '需複查' }
 function marks() {
+  const { suite, current } = store
   $('cases').replaceChildren(...suite.cases.map(item => {
-    const states = item.answers.map(answer => edits.has(`${item.id}/${answer.n}`) ? 'dirty' : answer.stale ? 'stale' : answer.status === 'confirmed' ? 'done' : '')
+    const states = item.answers.map(answer => store.state(item.id, answer))
     const count = name => states.filter(state => state === name).length
-    const label = [`${count('done')}/${states.length} 已定稿`, count('dirty') && `${count('dirty')} 份未保存`, count('stale') && `${count('stale')} 份需複查`].filter(Boolean).join('，')
+    const label = [`${count('done')}/${states.length} 已定稿`, ...['dirty', 'wrong', 'stale'].filter(count).map(name => `${count(name)} 份${STATES[name]}`)].join('，')
     return el('button', { type: 'button', title: label, 'aria-label': `${item.id}，${label}`, 'aria-current': item.id === current?.id, onclick: () => load(item.id) },
       item.id, el('span', { className: 'dots' }, ...states.map(state => el('i', { className: state }))))
   }))
-  // 這一題三份都定稿後，才出現往下一題的按鈕。
-  const open = item => item.answers.some(answer => answer.status !== 'confirmed' || answer.stale) || !item.answers.length
+  // 這一題都定稿後，才出現往下一題的按鈕。
   const at = suite.cases.findIndex(item => item.id === current?.id)
-  const next = [...suite.cases.slice(at + 1), ...suite.cases.slice(0, at)].find(open)
-  if (at >= 0 && !open(suite.cases[at])) $('cases').append(next
+  const next = [...suite.cases.slice(at + 1), ...suite.cases.slice(0, at)].find(item => !store.complete(item))
+  if (at >= 0 && store.complete(suite.cases[at])) $('cases').append(next
     ? el('button', { type: 'button', className: 'next', onclick: () => load(next.id) }, `下一題 ${next.id} →`)
     : el('span', { className: 'next all' }, '✓ 全部完成'))
 }
 
 async function load(id) {
   try {
-    current = await call('GET', '/api/case?id=' + encodeURIComponent(id))
+    if (!await store.load(id)) return false
     touched = undefined
     say('')
     render()
+    return true
   } catch (error) { say(error.message) }
 }
 
 async function save(n, status) {
-  const id = current.id, name = key(n), input = values(n), before = saved(n).meta.status
-  try {
-    const result = await call('PUT', '/api/answer', { id, n, hash: bases.get(name) ?? saved(n).hash, status, ...input })
-    const latest = edits.get(name)
-    if (!latest || latest === input) drop(name)
-    else keep(name, latest, result.hash) // 保存途中又打了字
-    notes.delete(name)
-    suite = await call('GET', '/api/suite')
-    if (current.id === id) current.answers = current.answers.map(answer => answer.n === n ? result : answer)
-    say(status === 'confirmed' ? '已定稿' : before === 'confirmed' ? '已改回草稿' : '已保存', true)
-  } catch (error) {
-    if (error.data?.current) conflicts.set(name, { now: error.data.current, file: true })
-    else notes.set(name, error.message)
-  }
+  const { id } = store.current, { turn } = store, name = key(n), before = saved(n).meta.status
+  const outcome = await store.save(n, status)
+  if (outcome === 'busy') return say('上一次保存還沒完成，請稍後再按一次。', true)
   marks()
-  if (current.id !== id) return
-  refresh(n)
-  if (notes.has(name) && !input.reason.trim()) card(n).querySelector('.reason').focus()
+  if (outcome === 'saved') say(status === 'confirmed' ? '已定稿' : before === 'confirmed' ? '已改回草稿' : '已保存', true)
+  if (store.current.id !== id) {
+    if (outcome !== 'saved') say(`${id} 第 ${n} 份沒有保存，請回到該題查看。`)
+    return
+  }
+  // 讀到新標準再請使用者決定。使用者若已選了別題，就等回到這一題時再讀。
+  if (outcome === 'basis') return store.turn === turn ? load(id) : undefined
+  // 正在編輯全文時只換按鈕，保留游標與復原紀錄。
+  const old = card(n), { precheck } = saved(n)
+  if (outcome === 'saved' && old.querySelector('textarea.text') && !old.querySelector('.note') && (!precheck || precheck.pass)) old.querySelector('.go').replaceWith(action(n))
+  else refresh(n)
+  if (store.notes.has(name) && !values(n).reason.trim()) card(n).querySelector('.reason').focus()
 }
 
 // 一個按鈕走完流程：有修改先保存，保存後才定稿。
 function action(n) {
   const { meta, stale } = saved(n)
   const button = (text, className, status) => el('button', { type: 'button', className: 'go ' + className, disabled: !status, onclick: () => save(n, status) }, text)
-  if (edits.has(key(n))) return button('保存', 'save', 'draft')
+  if (store.edits.has(key(n))) return button('保存', 'save', 'draft')
   if (stale) return Object.assign(button('重新定稿', 'stale', 'confirmed'), { title: '定稿後題目或判準有變，請再看一次' })
   if (meta.status !== 'confirmed') return button('定稿', '', 'confirmed')
   const undo = button('', 'done', 'draft')
@@ -240,7 +218,7 @@ function refresh(n) {
   fit(fresh.querySelector('.reason'))
 }
 function widen() {
-  const index = current.answers.map(({ n }, i) => open.has(key(n)) ? i : -1).filter(i => i >= 0)
+  const index = store.current.answers.map(({ n }, i) => open.has(key(n)) || store.conflicts.has(key(n)) ? i : -1).filter(i => i >= 0)
   if (index.length === 1) $('main').dataset.wide = index[0]; else delete $('main').dataset.wide
 }
 function fit(area) {
@@ -260,18 +238,8 @@ function build(n) {
     root.append(el('p', { className: 'note' }, `answers/${name}.md：${answer.problems.join('；')}`))
     return root
   }
-  const conflict = conflicts.get(name)
-  if (conflict) {
-    root.append(el('p', { className: 'note' }, conflict.file ? '沒有保存：檔案已在別處改過。以下是檔案版本。' : '沒有保存：以下是你的版本。'),
-      el('p', { className: 'note' },
-        el('button', { type: 'button', onclick: () => { conflict.file = !conflict.file; refresh(n) } }, conflict.file ? '看我的版本' : '看檔案版本'),
-        el('button', { type: 'button', onclick: event => navigator.clipboard.writeText(now.body).then(() => { event.target.textContent = '已複製' }, () => say('無法複製，請手動選取。')) }, '複製我的全文'),
-        el('button', { type: 'button', onclick: () => {
-          current.answers = current.answers.map(old => old.n === n ? { ...old, ...conflict.now } : old)
-          drop(name); conflicts.delete(name); marks(); refresh(n)
-        } }, '改用檔案版本')))
-    const shown = conflict.file ? (conflict.now.broken ? { body: conflict.now.body } : fields(conflict.now)) : now
-    root.append(el('p', { className: 'note' }, `${shown.score ?? '—'} 分　${shown.reason ?? ''}`), el('pre', { className: 'text doc' }, el('p', { className: 'plain' }, shown.body)))
+  if (store.conflicts.has(name)) {
+    root.append(...versus(n))
     return root
   }
 
@@ -288,7 +256,8 @@ function build(n) {
     el('button', { type: 'button', className: 'pen', title: editing ? '完成編輯' : '編輯全文', 'aria-label': editing ? '完成編輯' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '✓' : '✎'))
   const foot = el('div', { className: 'foot' })
   if (check && !check.pass) foot.append(el('p', { className: 'note' }, `初篩：${check.reason}`))
-  if (notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, notes.get(name)))
+  if (answer.problems.length) foot.append(el('p', { className: 'note' }, `需要修正：${answer.problems.join('；')}`))
+  if (store.notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, store.notes.get(name)))
   foot.append(
     pick('score', '分數', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value} 分：${word}${Number(value) === ai ? '（AI 建議）' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => change(n, { score })),
     ...judge ? [reason] : [el('div', { className: 'last' }, reason, action(n))])
@@ -297,9 +266,31 @@ function build(n) {
   return root
 }
 
+// 衝突時並排列出兩版，不同的欄位標出來。沒有強制覆蓋。
+function versus(n) {
+  const name = key(n), now = store.conflicts.get(name), mine = values(n)
+  const file = now.broken ? { body: now.body } : fields(now)
+  const row = (title, a, b) => el('tr', { className: a === b ? '' : 'differs' }, el('th', { scope: 'row' }, title), el('td', {}, String(a ?? '—')), el('td', {}, String(b ?? '—')))
+  const status = { draft: '草稿', confirmed: '已定稿' }
+  return [
+    el('p', { className: 'note', role: 'alert' }, '沒有保存：檔案已在別處改過。'),
+    el('p', { className: 'note' },
+      el('button', { type: 'button', onclick: event => navigator.clipboard.writeText(mine.body).then(() => { event.target.textContent = '已複製' }, () => say('無法複製，請手動選取。')) }, '複製我的全文'),
+      el('button', { type: 'button', onclick: () => { store.discard(name); load(store.current.id) } }, '放棄我的，改用檔案版本')),
+    el('div', { className: 'text doc versus' },
+      el('table', {},
+        el('tr', {}, el('th', {}), el('th', { scope: 'col' }, '檔案版本'), el('th', { scope: 'col' }, '我的版本')),
+        row('狀態', status[now.meta.status], store.edits.has(name) ? '未保存' : status[saved(n).meta.status]),
+        row('分數', file.score, mine.score),
+        row('內容量', DEPTHS[file.depth], DEPTHS[mine.depth]),
+        row('理由', file.reason, mine.reason),
+        file.body === mine.body ? row('全文', '相同', '相同') : row('全文', file.body, mine.body))),
+  ]
+}
+
 // 不需要審的資訊集中在這裡，打開時才計算。
 function facts() {
-  const good = current.answers.filter(answer => !answer.broken)
+  const good = store.current.answers.filter(answer => !answer.broken)
   const row = (title, cell) => el('tr', {}, el('th', { scope: 'row' }, title), ...good.map(answer => el('td', {}, cell(answer))))
   $('facts').querySelector('div').replaceChildren(el('table', {},
     row('', ({ n }) => `第 ${n} 份`),
@@ -311,12 +302,14 @@ function facts() {
   el('p', {}, '內容量：相對於題目要求，寫得太少或太多。初篩只看格式和關鍵字。'))
 }
 $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }
-$('facts').ontoggle = () => { if ($('facts').open && current) facts() }
+$('facts').ontoggle = () => { if ($('facts').open && store.current) facts() }
 
 function render() {
+  const { suite, current } = store
   marks()
   const part = (title, text) => el('section', {}, el('h2', {}, title), text)
   $('facts').open = false
+  if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
   $('brief').querySelector('summary').replaceChildren(el('span', {}, current.question), el('span', { className: 'open' }))
   $('brief').querySelector('div').replaceChildren(part('規格', current.source), part('判準', current.criteria.replace(/。(?=.)/g, '。\n')))
   $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
@@ -326,25 +319,28 @@ function render() {
 
 $('order').onclick = () => {
   setOrder(!judge)
-  localStorage.setItem('order', judge ? 'judge' : 'read')
+  local.set('order', judge ? 'judge' : 'read')
   $('more').open = false
-  if (current) render()
+  if (store.current) render()
 }
 $('reload').onclick = async () => {
   $('more').open = false
-  if (edits.size && !confirm('放棄所有未保存的修改？')) return
-  for (const name of [...edits.keys()]) drop(name)
-  for (const store of [open, notes, conflicts]) store.clear()
-  await start(current?.id)
+  if (store.edits.size && !confirm('放棄所有未保存的修改？')) return
+  store.discardAll()
+  open.clear()
+  await start(store.current?.id)
 }
 $('stop').onclick = async () => {
-  if (edits.size && !confirm('放棄未保存的修改並結束？')) return
+  if (store.edits.size && !confirm('放棄未保存的修改並結束？')) return
   try { await call('POST', '/api/stop') } catch (error) { return say(error.message) }
-  for (const name of [...edits.keys()]) drop(name)
+  store.discardAll()
   clearInterval(ping)
   $('main').replaceChildren(el('p', {}, '已結束，可以關閉這一頁。'))
   document.querySelector('header').remove(); $('brief').remove(); delete document.documentElement.dataset.layout
 }
+// 平常靠暫存恢復；只有暫存失敗時才在離開前攔下。
+addEventListener('beforeunload', event => { if (!store.allStored()) event.preventDefault() })
+addEventListener('storage', () => store.allStored()) // 另一個分頁動過暫存
 addEventListener('click', event => { for (const menu of document.querySelectorAll('.menu[open]')) if (!menu.contains(event.target)) menu.open = false })
 addEventListener('keydown', event => {
   if (event.key === 'Escape') for (const menu of document.querySelectorAll('.menu[open]')) menu.open = false
@@ -352,7 +348,7 @@ addEventListener('keydown', event => {
     event.preventDefault()
     // 焦點不在任何一欄時，保存最後改過的那一份。
     const n = Number(document.activeElement.closest('article')?.dataset.n) || touched
-    if (n && edits.has(key(n)) && !conflicts.has(key(n))) save(n, 'draft')
+    if (n && store.edits.has(key(n)) && !store.conflicts.has(key(n))) save(n, 'draft')
     else say('沒有要保存的修改', true)
   }
 })
@@ -360,11 +356,10 @@ const ping = setInterval(() => { call('POST', '/api/ping').catch(error => say(er
 
 async function start(id) {
   try {
-    suite = await call('GET', '/api/suite')
-    document.title = `${suite.suite} 答案修訂`
-    const found = restore()
-    await load(id ?? suite.cases[0].id)
-    if (found && !id) say(`已恢復 ${found} 份還沒保存的修改`, true)
+    store.suite = await call('GET', '/api/suite')
+    document.title = `${store.suite.suite} 答案修訂`
+    const { found, extra } = store.restore()
+    if (await load(id ?? store.suite.cases[0].id) && found) say(`已恢復 ${found} 份還沒保存的修改` + (extra ? `；另有 ${extra} 份較舊的暫存，下次開啟時恢復` : ''), true)
   } catch (error) { say(error.message) }
 }
 start()
