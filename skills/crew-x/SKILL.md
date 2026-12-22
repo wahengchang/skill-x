@@ -5,11 +5,11 @@ description: 規劃並協調由多位獨立代理執行的工作。依預期成�
 
 # Crew X
 
-根據使用者提出的任務，工作單建立後由 Controller 直接協調 worker 完成成果。這是跨模型 Codex、OMP、Claude、Opencode(第二模型) 的獨立工作方法。
+Crew X 依使用者的任務安排多位 worker 獨立協作，支援跨模型分工。
 
 ## 協作方式
 
-Crew X 由 worker 獨立產出，由 Controller 決定推進，兩者以工作單交接：
+Controller 透過 orchestration 派發工作單，由獨立 worker 執行並交回成果。
 
 - **Controller** 負責工作單、任務包、環境等控制材料與查驗紀錄，依所選模板查驗成果並決定下一步。實質成果由指定 worker 產出。
 - **worker** 必須是真實子代理或獨立 session，每個成果及整合階段均指定 worker owner，依工作單完成具體工作並交回 Controller，不能代替 Controller 查驗。沒有真正多代理能力時，明示限制並停止派工；不得由 Controller 扮演多個 worker、以普通多次回覆或合成紀錄冒充。
@@ -24,7 +24,7 @@ Crew X 由 worker 獨立產出，由 Controller 決定推進，兩者以工作�
 3. 建立工作單:
    啟動及恢復前讀[派工與恢復協定](references/protocol.md)，依[完整工作單](references/protocol.md#完整工作單)記錄驗收、流程及有限額度，按所選[控制結構](references/control-flow.md)執行。Controller 維護 `task.md`、`state.json`；worker 只寫授權區域。
 4. 揭露與派工:
-   啟動前向使用者簡短揭露模板、角色及實際模型、寫入位置、採用的預設值、額度和資料限制，沿用既有授權直接派工。同一任務沿用各 worker session（審查／verify 首輪及模板另定的獨立 run 除外），新任務另建。派工內容須自包含，交接及隔離依協定與模板規則。前步成果以路徑交接，結果統一交回 Controller。
+   啟動前向使用者簡短揭露模板、角色及實際模型、寫入位置、採用的預設值、額度和資料限制。沿用既有授權，透過 orchestration 直接派工。同一任務沿用各 worker session（審查／verify 首輪及模板另定的獨立 run 除外），新任務另建。派工內容須自包含，交接及隔離依協定與模板規則。前步成果以路徑交接，結果統一交回 Controller。
 5. 查驗與推進:
    Controller 親讀成果與證據，依工作單、所選模板及剩餘額度查驗，記錄結果並決定下一步；修正交指定 worker，重試、修訂與停止依協定計數，不自行加輪。中斷依協定核對狀態、保留計數，從記錄位置恢復。
 6. 驗收與交付:
