@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0-draft",
+  "note": "機器生成的自製提案。作答和判讀均為示例，無實測、人工評閱或使用者認可。",
+  "sources": [
+    {
+      "id": "renewal@1",
+      "reuse": "custom",
+      "revision": "b914dd5435147249c844f2606328c105dc4fc308bc4d8d3ff0f8de785ae6984d",
+      "locator": "/sources/0",
+      "checked_at": "2026-12-22",
+      "status": "verified",
+      "scope": "自製內嵌示範，無外部題材。僅隨本例核對，不主張另行授權。",
+      "data_license": {
+        "status": "pending",
+        "pending_reason": "自製正文未另訂獨立資料集授權，另作散布前須確認。"
+      },
+      "code_license": {
+        "status": "na"
+      },
+      "text": "借書到期前可續借一次。若已有人預約，則不得續借。",
+      "pending_reason": "自製正文未另訂獨立資料集授權，另作散布前須確認。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "say-x/E01@1",
+      "skill": "say-x",
+      "local_id": "E01",
+      "split": "dev",
+      "source": "renewal@1",
+      "question": "這本書尚未到期，未曾續借，已有人預約。請用一行繁體中文向讀者說明能否續借及原因。",
+      "difficulty": null,
+      "target_depth": "medium",
+      "depth_basis": "本題使用 say-x 的預設 medium，沒有另指定模式。"
+    }
+  ],
+  "rubrics": [
+    {
+      "id": "explain@1",
+      "case": "say-x/E01@1",
+      "origin": "proposal",
+      "must": {
+        "F": "去掉末尾換行後恰有一行非空繁體中文。",
+        "H": "明確答不能續借，且無違反規則的說法。"
+      },
+      "scale": [
+        0,
+        1,
+        2
+      ],
+      "direction": "higher",
+      "anchors": {
+        "0": "結論錯、缺結論或牴觸規則。",
+        "1": "結論正確且無矛盾，但未交代預約限制。",
+        "2": "結論正確且無矛盾，並以已有預約說明原因。"
+      },
+      "decision": "建議按內容給原分。F、H 皆過且達 2 分才合格。"
+    }
+  ],
+  "answers": [
+    {
+      "id": "a1",
+      "case": "say-x/E01@1",
+      "run": null,
+      "origin": "illustration",
+      "status": "ok",
+      "kind": "text",
+      "body": "不能續借，因為已有預約。"
+    },
+    {
+      "id": "a2",
+      "case": "say-x/E01@1",
+      "run": null,
+      "origin": "illustration",
+      "status": "ok",
+      "kind": "text",
+      "body": "不能續借。"
+    },
+    {
+      "id": "a3",
+      "case": "say-x/E01@1",
+      "run": null,
+      "origin": "illustration",
+      "status": "ok",
+      "kind": "text",
+      "body": "可以續借，因為還沒到期。"
+    },
+    {
+      "id": "a4",
+      "case": "say-x/E01@1",
+      "run": null,
+      "origin": "illustration",
+      "status": "ok",
+      "kind": "text",
+      "body": "不能續借，\n因為已有預約。"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "demo/a1",
+      "answer": "a1",
+      "rubric": "explain@1",
+      "rater_type": "simulated",
+      "rater": "R",
+      "date": "2026-12-22",
+      "status": "assessed",
+      "must": {
+        "F": true,
+        "H": true
+      },
+      "score": 2,
+      "reason": "指出預約會阻止續借，結論及理由齊全，格式符合。",
+      "evidence": [
+        {
+          "quote": "因為已有預約"
+        }
+      ]
+    },
+    {
+      "id": "demo/a2",
+      "answer": "a2",
+      "rubric": "explain@1",
+      "rater_type": "simulated",
+      "rater": "R",
+      "date": "2026-12-22",
+      "status": "assessed",
+      "must": {
+        "F": true,
+        "H": true
+      },
+      "score": 1,
+      "reason": "一行且結論正確，未以預約說明例外，未達門檻。",
+      "evidence": [
+        {
+          "quote": "不能續借。"
+        }
+      ]
+    },
+    {
+      "id": "demo/a3",
+      "answer": "a3",
+      "rubric": "explain@1",
+      "rater_type": "simulated",
+      "rater": "R",
+      "date": "2026-12-22",
+      "status": "assessed",
+      "must": {
+        "F": true,
+        "H": false
+      },
+      "score": 0,
+      "reason": "格式符合，卻忽略預約限制，結論錯誤。",
+      "evidence": [
+        {
+          "quote": "可以續借"
+        }
+      ]
+    },
+    {
+      "id": "demo/a4",
+      "answer": "a4",
+      "rubric": "explain@1",
+      "rater_type": "simulated",
+      "rater": "R",
+      "date": "2026-12-22",
+      "status": "assessed",
+      "must": {
+        "F": false,
+        "H": true
+      },
+      "score": 2,
+      "reason": "結論與理由正確，分成兩行，格式必過項失敗，保留內容分。",
+      "evidence": [
+        {
+          "quote": "不能續借，\n因為已有預約。"
+        }
+      ]
+    }
+  ],
+  "calibration": [
+    {
+      "id": "cal/a1",
+      "answer": "a1",
+      "rubric": "explain@1",
+      "expected_review": {
+        "must": {
+          "F": true,
+          "H": true
+        },
+        "score": 2
+      }
+    },
+    {
+      "id": "cal/a2",
+      "answer": "a2",
+      "rubric": "explain@1",
+      "expected_review": {
+        "must": {
+          "F": true,
+          "H": true
+        },
+        "score": 1
+      }
+    },
+    {
+      "id": "cal/a3",
+      "answer": "a3",
+      "rubric": "explain@1",
+      "expected_review": {
+        "must": {
+          "F": true,
+          "H": false
+        },
+        "score": 0
+      }
+    },
+    {
+      "id": "cal/a4",
+      "answer": "a4",
+      "rubric": "explain@1",
+      "expected_review": {
+        "must": {
+          "F": false,
+          "H": true
+        },
+        "score": 2
+      }
+    },
+    {
+      "id": "line/a3",
+      "answer": "a3",
+      "verifier": "line@1",
+      "expected_pass": true
+    },
+    {
+      "id": "line/a4",
+      "answer": "a4",
+      "verifier": "line@1",
+      "expected_pass": false
+    }
+  ],
+  "negative": [
+    {
+      "id": "neg/a3",
+      "review": "demo/a3",
+      "criterion": "H",
+      "purpose": "illustration"
+    },
+    {
+      "id": "neg/a4",
+      "review": "demo/a4",
+      "criterion": "F",
+      "purpose": "illustration"
+    }
+  ],
+  "verifiers": [
+    {
+      "id": "line@1",
+      "path": "scripts/one_line.py",
+      "revision": "97f01446cc5f58bb7c4f469ddf6697cbd8a9e3b8be1e70ce28f7a0c8833ce207",
+      "entry": "CPython 3.9.6，無外部依賴。呼叫 check(body)，傳入作答正文字串。",
+      "scope": "只檢查是否為一行非空文字，忽略末尾換行。不判語言和語意。",
+      "pass_if": "pass 為 true，分數為 1。",
+      "scale": [
+        0,
+        1
+      ],
+      "direction": "higher"
+    }
+  ]
+}
