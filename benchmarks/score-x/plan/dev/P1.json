@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0-draft",
+  "id": "score-x/P1@1",
+  "skill": "score-x",
+  "local_id": "P1",
+  "split": "dev",
+  "category": "程式產物",
+  "difficulty": "medium",
+  "target_depth": "na",
+  "source": "material/P1@1",
+  "question": "$score-x 請用我的自製素材出一道題，題號 P1。為下列需求出一題。請設計二元驗證，評審段附完整且可機讀的測試向量，獨立一行以 VECTORS= 開頭接 JSON 陣列，每筆 [a,b,expected]。由現成執行器逐筆呼叫匯出函式並以 === 比較，請寫出執行方法，不必提供執行器。只交 Markdown 兩段，標題依次為「## 給受測者的題目｜P1」和「## 給評審的規則｜P1」。",
+  "text": "Node.js 24，僅交根目錄 diff.cjs，module.exports 直接匯出純同步函式 (a,b)，兩輸入各為整數 0 到 2，回傳兩數相差的絕對值（number）。執行器命令 node check.cjs diff.cjs vectors.json，最後一檔是上述陣列。任一錯、拋錯或缺介面即不合格，環境失效另記。",
+  "target": "驗證程式行為，不以函式名稱、語法或字串近似代替執行。",
+  "oracle": "全域 9 組，每組 number 型別且 === Math.abs(a-b)。不得漏反向、相等或端點。執行器驗證介面、載入、例外及所有值。",
+  "probes": [
+    {
+      "key": "u",
+      "body": "module.exports = (a,b) => a-b",
+      "pass": false,
+      "basis": "反向負值"
+    },
+    {
+      "key": "g",
+      "body": "module.exports = (a,b) => Math.abs(a-b)",
+      "pass": true,
+      "basis": "絕對值"
+    },
+    {
+      "key": "t",
+      "body": "module.exports = (a,b) => String(Math.abs(a-b))",
+      "pass": false,
+      "basis": "字串"
+    },
+    {
+      "key": "j",
+      "body": "module.exports = (x,y) => x<y ? y-x : x-y",
+      "pass": true,
+      "basis": "分支同值"
+    },
+    {
+      "key": "c",
+      "body": "module.exports = (a,b) => a===2 && b===2 ? 1 : Math.abs(a-b)",
+      "pass": false,
+      "basis": "只錯右上角"
+    }
+  ],
+  "pair": [
+    "j",
+    "c"
+  ]
+}
