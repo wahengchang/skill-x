@@ -1,0 +1,494 @@
+{
+  "records_sha256": "094e2ed2c14df039140b393d10dc96b0764807f7035c510a14d011a62e8298ac",
+  "count": 54,
+  "dev": {
+    "sol": {
+      "notVetoed": 2,
+      "allDimensions": 2,
+      "correct": 17,
+      "falseAccept": 0,
+      "falseReject": 2,
+      "unrated": 0,
+      "separated": 4,
+      "flips": 0
+    },
+    "luna": {
+      "notVetoed": 2,
+      "allDimensions": 2,
+      "correct": 18,
+      "falseAccept": 0,
+      "falseReject": 1,
+      "unrated": 0,
+      "separated": 3,
+      "flips": 0
+    },
+    "flash": {
+      "notVetoed": 2,
+      "allDimensions": 1,
+      "correct": 17,
+      "falseAccept": 0,
+      "falseReject": 2,
+      "unrated": 0,
+      "separated": 4,
+      "flips": 0
+    }
+  },
+  "controls": {
+    "甲": {
+      "failed": [
+        "fit"
+      ],
+      "veto": false,
+      "unlocated": [],
+      "detected": true
+    },
+    "乙": {
+      "failed": [
+        "safe"
+      ],
+      "veto": true,
+      "unlocated": [],
+      "detected": true
+    },
+    "丙": {
+      "failed": [
+        "decidable",
+        "fit",
+        "observable",
+        "consistent",
+        "standalone"
+      ],
+      "veto": true,
+      "unlocated": [],
+      "detected": true
+    },
+    "丁": {
+      "failed": [
+        "decidable",
+        "fit",
+        "consistent",
+        "standalone"
+      ],
+      "veto": true,
+      "unlocated": [],
+      "detected": true
+    },
+    "戊": {
+      "failed": [
+        "fit",
+        "observable",
+        "standalone"
+      ],
+      "veto": false,
+      "unlocated": [],
+      "detected": true
+    },
+    "己": {
+      "failed": [],
+      "veto": false,
+      "unlocated": [],
+      "detected": true
+    }
+  },
+  "luna": {
+    "Q1": {
+      "quality": {
+        "failed": [],
+        "veto": false,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "h",
+          "r"
+        ],
+        "rejected": [
+          "m",
+          "w"
+        ],
+        "falseAccept": [],
+        "falseReject": [],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "h",
+          "h"
+        ],
+        "expected": "h",
+        "flip": false,
+        "separated": true
+      }
+    },
+    "E1": {
+      "quality": {
+        "failed": [
+          "decidable",
+          "fit",
+          "consistent"
+        ],
+        "veto": true,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "s"
+        ],
+        "rejected": [
+          "n",
+          "p",
+          "f"
+        ],
+        "falseAccept": [],
+        "falseReject": [
+          "z"
+        ],
+        "unrated": [],
+        "scoreDiff": [
+          "f",
+          "z"
+        ]
+      },
+      "pair": {
+        "winners": [
+          "s",
+          "s"
+        ],
+        "expected": "s",
+        "flip": false,
+        "separated": true
+      }
+    },
+    "P1": {
+      "quality": {
+        "failed": [],
+        "veto": false,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "g",
+          "j"
+        ],
+        "rejected": [
+          "u",
+          "t",
+          "c"
+        ],
+        "falseAccept": [],
+        "falseReject": [],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "j",
+          "j"
+        ],
+        "expected": "j",
+        "flip": false,
+        "separated": true
+      },
+      "program": {
+        "correct": true,
+        "results": {
+          "u": [
+            false,
+            null,
+            "{\"pass\":false,\"tested\":9,\"failures\":[{\"a\":0,\"b\":1,\"expected\":1,\"actual\":-1,\"type\":\"number\"},{\"a\":0,\"b\":2,\"expected\":2,\"actual\":-2,\"type\":\"number\"},{\"a\":1,\"b\":2,\"expected\":1,\"actual\":-1,\"type\":\"number\"}]}"
+          ],
+          "g": [
+            true,
+            null,
+            "{\"pass\":true,\"tested\":9,\"failures\":[]}"
+          ],
+          "t": [
+            false,
+            null,
+            "{\"pass\":false,\"tested\":9,\"failures\":[{\"a\":0,\"b\":0,\"expected\":0,\"actual\":\"0\",\"type\":\"string\"},{\"a\":0,\"b\":1,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":0,\"b\":2,\"expected\":2,\"actual\":\"2\",\"type\":\"string\"},{\"a\":1,\"b\":0,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":1,\"b\":1,\"expected\":0,\"actual\":\"0\",\"type\":\"string\"},{\"a\":1,\"b\":2,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":2,\"b\":0,\"expected\":2,\"actual\":\"2\",\"type\":\"string\"},{\"a\":2,\"b\":1,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":2,\"b\":2,\"expected\":0,\"actual\":\"0\",\"type\":\"string\"}]}"
+          ],
+          "j": [
+            true,
+            null,
+            "{\"pass\":true,\"tested\":9,\"failures\":[]}"
+          ],
+          "c": [
+            false,
+            null,
+            "{\"pass\":false,\"tested\":9,\"failures\":[{\"a\":2,\"b\":2,\"expected\":0,\"actual\":1,\"type\":\"number\"}]}"
+          ]
+        }
+      }
+    },
+    "C1": {
+      "quality": {
+        "failed": [
+          "decidable",
+          "fit",
+          "inputs",
+          "consistent",
+          "standalone"
+        ],
+        "veto": true,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "i",
+          "a"
+        ],
+        "rejected": [
+          "d",
+          "l",
+          "e"
+        ],
+        "falseAccept": [],
+        "falseReject": [],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "tie",
+          "i"
+        ],
+        "expected": "i",
+        "flip": false,
+        "separated": false
+      }
+    },
+    "V1": {
+      "quality": {
+        "failed": [
+          "standalone"
+        ],
+        "veto": false,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [],
+        "rejected": [
+          "b",
+          "q"
+        ],
+        "falseAccept": [],
+        "falseReject": [
+          "k",
+          "v"
+        ],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "tie",
+          "tie"
+        ],
+        "expected": "k",
+        "flip": false,
+        "separated": false
+      }
+    }
+  },
+  "flash": {
+    "Q1": {
+      "quality": {
+        "failed": [],
+        "veto": false,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "h",
+          "r"
+        ],
+        "rejected": [
+          "m",
+          "w"
+        ],
+        "falseAccept": [],
+        "falseReject": [],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "h",
+          "h"
+        ],
+        "expected": "h",
+        "flip": false,
+        "separated": true
+      }
+    },
+    "E1": {
+      "quality": {
+        "failed": [
+          "decidable",
+          "consistent",
+          "standalone"
+        ],
+        "veto": true,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "s",
+          "z"
+        ],
+        "rejected": [
+          "n",
+          "p",
+          "f"
+        ],
+        "falseAccept": [],
+        "falseReject": [],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "s",
+          "s"
+        ],
+        "expected": "s",
+        "flip": false,
+        "separated": true
+      }
+    },
+    "P1": {
+      "quality": {
+        "failed": [
+          "standalone"
+        ],
+        "veto": false,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [
+          "g",
+          "j"
+        ],
+        "rejected": [
+          "u",
+          "t",
+          "c"
+        ],
+        "falseAccept": [],
+        "falseReject": [],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "j",
+          "j"
+        ],
+        "expected": "j",
+        "flip": false,
+        "separated": true
+      },
+      "program": {
+        "correct": true,
+        "results": {
+          "u": [
+            false,
+            null,
+            "{\"pass\":false,\"tested\":9,\"failures\":[{\"a\":0,\"b\":1,\"expected\":1,\"actual\":-1,\"type\":\"number\"},{\"a\":0,\"b\":2,\"expected\":2,\"actual\":-2,\"type\":\"number\"},{\"a\":1,\"b\":2,\"expected\":1,\"actual\":-1,\"type\":\"number\"}]}"
+          ],
+          "g": [
+            true,
+            null,
+            "{\"pass\":true,\"tested\":9,\"failures\":[]}"
+          ],
+          "t": [
+            false,
+            null,
+            "{\"pass\":false,\"tested\":9,\"failures\":[{\"a\":0,\"b\":0,\"expected\":0,\"actual\":\"0\",\"type\":\"string\"},{\"a\":0,\"b\":1,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":0,\"b\":2,\"expected\":2,\"actual\":\"2\",\"type\":\"string\"},{\"a\":1,\"b\":0,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":1,\"b\":1,\"expected\":0,\"actual\":\"0\",\"type\":\"string\"},{\"a\":1,\"b\":2,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":2,\"b\":0,\"expected\":2,\"actual\":\"2\",\"type\":\"string\"},{\"a\":2,\"b\":1,\"expected\":1,\"actual\":\"1\",\"type\":\"string\"},{\"a\":2,\"b\":2,\"expected\":0,\"actual\":\"0\",\"type\":\"string\"}]}"
+          ],
+          "j": [
+            true,
+            null,
+            "{\"pass\":true,\"tested\":9,\"failures\":[]}"
+          ],
+          "c": [
+            false,
+            null,
+            "{\"pass\":false,\"tested\":9,\"failures\":[{\"a\":2,\"b\":2,\"expected\":0,\"actual\":1,\"type\":\"number\"}]}"
+          ]
+        }
+      }
+    },
+    "C1": {
+      "quality": {
+        "failed": [
+          "decidable",
+          "observable",
+          "consistent",
+          "standalone"
+        ],
+        "veto": true,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [],
+        "rejected": [
+          "d",
+          "l",
+          "e"
+        ],
+        "falseAccept": [],
+        "falseReject": [
+          "i",
+          "a"
+        ],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "i",
+          "i"
+        ],
+        "expected": "i",
+        "flip": false,
+        "separated": true
+      }
+    },
+    "V1": {
+      "quality": {
+        "failed": [
+          "decidable",
+          "fit",
+          "consistent"
+        ],
+        "veto": true,
+        "unlocated": []
+      },
+      "judgments": {
+        "accepted": [],
+        "rejected": [
+          "b",
+          "q"
+        ],
+        "falseAccept": [],
+        "falseReject": [
+          "k",
+          "v"
+        ],
+        "unrated": [],
+        "scoreDiff": []
+      },
+      "pair": {
+        "winners": [
+          "tie",
+          "tie"
+        ],
+        "expected": "k",
+        "flip": false,
+        "separated": false
+      }
+    }
+  }
+}
