@@ -67,6 +67,20 @@ test('定稿後判準改變會標示需複查，改回草稿會移除 basis', ()
   assert.equal(current().meta.basis, undefined)
 })
 
+test('題目可以分組，group 不影響 basis，寫錯或只寫一部分會拒絕', async () => {
+  const cases = path.join(dir, 'cases/dev.yaml'), plain = fs.readFileSync(cases, 'utf8'), { basis } = suite.case('S01')
+  assert.equal(suite.case('S01').group, undefined)
+  const both = plain.replace('- description', '- group: light\n  description').replace('- vars', '- group: heavy\n  vars')
+  fs.writeFileSync(cases, both)
+  const { cases: list } = JSON.parse((await send('GET', '/api/suite')).text)
+  assert.deepEqual(list.map(item => item.group), ['light', 'heavy'])
+  assert.equal(suite.case('S01').basis, basis)
+  for (const wrong of [both.replace('group: heavy', 'group: "<b>"'), both.replace('group: heavy', 'group: 3'), both.replace('- group: heavy\n  vars', '- vars')]) {
+    fs.writeFileSync(cases, wrong)
+    assert.throws(() => suite.cases(), /group/)
+  }
+})
+
 test('檔案被外部修改時不覆蓋，並回傳現在的版本', async () => {
   const data = input()
   const outside = formatAnswer(DRAFT, '外部版本')

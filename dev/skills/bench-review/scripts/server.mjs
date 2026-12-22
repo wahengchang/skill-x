@@ -49,7 +49,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
       return {
         suite: suite.name, expected: PER_CASE,
         cases: suite.cases().map(item => ({
-          id: item.id, description: item.description,
+          id: item.id, description: item.description, group: item.group,
           answers: suite.answers(item).map(({ n, meta, stale, problems }) => ({ n, status: meta.status, stale, wrong: problems.length > 0 })),
         })),
       }

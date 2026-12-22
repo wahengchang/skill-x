@@ -111,14 +111,17 @@ export class Suite {
     if (!Array.isArray(list)) throw new UserError('dev.yaml 不是題目清單')
     let rubric = ''
     try { rubric = this.read('rubric.md') } catch (error) { if (error.code !== 404) throw error }
-    return list.map(({ description, vars }) => {
+    // group 可省略。要用就每題都寫，網頁才能依分組切換。
+    const grouped = list.filter(item => item?.group !== undefined).length
+    if (grouped && (grouped !== list.length || !list.every(({ group }) => typeof group === 'string' && /^[a-z0-9-]{1,20}$/.test(group)))) throw new UserError('dev.yaml 的 group 須每題都有，且只用小寫英文、數字或連字號')
+    return list.map(({ description, group, vars }) => {
       const id = vars?.id
       if (!/^[A-Z][0-9]+$/.test(id)) throw new UserError('dev.yaml 有不正確的題號')
       const row = rubric.split('\n').find(line => line.split('|')[1]?.trim() === id) ?? ''
       const cells = row.split('|').map(cell => cell.trim())
       const { question = '', source = '' } = vars
       return {
-        id, description: description ?? id, question, source,
+        id, description: description ?? id, group, question, source,
         precheck: cells[2] ?? '', criteria: cells[3] ?? '',
         basis: sha(JSON.stringify([question, source, row])).slice(0, 12),
       }

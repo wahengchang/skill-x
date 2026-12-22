@@ -124,7 +124,16 @@ function change(n, patch) {
 const STATES = { done: '已定稿', dirty: '未保存', wrong: '格式有誤', stale: '需複查' }
 function marks() {
   const { suite, current } = store
-  $('cases').replaceChildren(...suite.cases.map(item => {
+  const group = suite.cases.find(item => item.id === current?.id)?.group
+  $('groups').replaceChildren(...[...new Set(suite.cases.map(item => item.group).filter(Boolean))].map(name => {
+    const items = suite.cases.filter(item => item.group === name)
+    // 換分組時停在同一題，例如 L2 換到 M2。
+    const same = items.find(item => item.id.slice(1) === current?.id.slice(1)) ?? items[0]
+    const alert = ['dirty', 'wrong', 'stale'].find(state => items.some(item => item.answers.some(answer => store.state(item.id, answer) === state)))
+    return el('button', { type: 'button', 'aria-pressed': name === group, title: alert ? `有${STATES[alert]}的答案` : '', onclick: () => name !== group && load(same.id) },
+      name, alert && name !== group && el('span', { className: 'dots' }, el('i', { className: alert })))
+  }))
+  $('cases').replaceChildren(...suite.cases.filter(item => item.group === group).map(item => {
     const states = item.answers.map(answer => store.state(item.id, answer))
     const count = name => states.filter(state => state === name).length
     const label = [`${count('done')}/${states.length} 已定稿`, ...['dirty', 'wrong', 'stale'].filter(count).map(name => `${count(name)} 份${STATES[name]}`)].join('，')
@@ -311,7 +320,7 @@ function render() {
   $('facts').open = false
   if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
   $('brief').querySelector('summary').replaceChildren(el('span', {}, current.question), el('span', { className: 'open' }))
-  $('brief').querySelector('div').replaceChildren(part('規格', current.source), part('判準', current.criteria.replace(/。(?=.)/g, '。\n')))
+  $('brief').querySelector('div').replaceChildren(part('背景', current.source), part('判準', current.criteria.replace(/。(?=.)/g, '。\n')))
   $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
   widen()
   for (const area of $('main').querySelectorAll('.reason')) fit(area)
