@@ -1,69 +1,15 @@
-import MarkdownIt from '/markdown-it.mjs'
 import { promptOf, tidy } from '/prompt.js'
-import { configure, rendererFor } from '/render.js'
+import { $, draw, el, md, startPainter } from '/page.js'
+import { rendererFor } from '/render.js'
 import { describe, drawList, FILTERS, nextSuite, overview, STATES } from '/list.js'
 import { fields, safeStorage, Store } from '/store.js'
 
 const SCORES = { 1: 'Unusable', 2: 'Needs major work', 3: 'Needs small fixes', 4: 'Ready to use' }
 
-const md = configure(new MarkdownIt({ html: false, linkify: false }))
-
 const session = safeStorage(() => sessionStorage), local = safeStorage(() => localStorage)
 // 網址是 #<密碼>/<題組>/<題號>。密碼讀完就從網址拿掉，只留位置，重新整理會回到同一題。
 let token = /^#([^/]+)/.exec(location.hash)?.[1]
 if (token) { session.set('token', token); history.replaceState(null, '', '/#' + (location.hash.slice(token.length + 1) || '/')) } else token = session.get('token') ?? ''
-
-const $ = id => document.getElementById(id)
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag)
-  for (const [key, value] of Object.entries(props)) {
-    if (key.startsWith('aria-') || key === 'role') node.setAttribute(key, value)
-    else node[key] = value
-  }
-  node.append(...children.filter(child => child !== null && child !== undefined && child !== false))
-  return node
-}
-
-// 圖表由隔離的 iframe 畫成 SVG，再當成圖片顯示，圖裡的內容無法在這一頁執行。
-const waiting = new Map(), drawn = new Map()
-let painter
-function startPainter() {
-  painter ??= new Promise(resolve => {
-    const frame = el('iframe', { src: '/diagram.html', className: 'painter', tabIndex: -1, 'aria-hidden': 'true' })
-    frame.setAttribute('sandbox', 'allow-scripts')
-    addEventListener('message', ({ source, data }) => {
-      if (source !== frame.contentWindow) return
-      if (data.ready) return resolve(frame)
-      waiting.get(data.key)?.(data)
-      waiting.delete(data.key)
-    })
-    document.body.append(frame)
-  })
-  return painter
-}
-function paint(code) {
-  if (!drawn.has(code)) {
-    drawn.set(code, startPainter().then(frame => new Promise(resolve => {
-      const id = String(drawn.size) + Math.random()
-      waiting.set(id, resolve)
-      frame.contentWindow.postMessage({ key: id, code }, '*')
-    })))
-  }
-  return drawn.get(code)
-}
-async function draw(figure) {
-  const { code } = figure.dataset
-  figure.append(el('p', { className: 'drawing' }, 'Drawing diagram…'))
-  const { svg, width, error } = await paint(code)
-  if (error) return figure.replaceChildren(el('p', { className: 'note' }, 'This diagram has a syntax error and cannot be shown.'), el('pre', {}, `${error}\n\n${code}`))
-  const image = () => el('img', { src: 'data:image/svg+xml,' + encodeURIComponent(svg), alt: 'Diagram', width })
-  figure.replaceChildren(el('button', { type: 'button', title: 'Enlarge', 'aria-label': 'Enlarge diagram', onclick: () => {
-    const big = image()
-    big.width = Math.max(width * 1.35, 900)
-    $('zoom').replaceChildren(el('button', { type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => $('zoom').close() }, '✕'), big)
-    $('zoom').showModal()
-  } }, image()))
-}
 
 // 三欄並排，兩種工作順序：先讀答案再評分，或先看評分再核對答案。
 let judge
