@@ -136,6 +136,14 @@ test('任何回應都不含 dev.yaml 以外的題目', async () => {
   assert.doesNotMatch(JSON.stringify(suite.check()), /祕密|X99/)
 })
 
+test('題號重複會拒絕，題目空白由 --check 報錯', () => {
+  const cases = path.join(dir, 'cases/dev.yaml')
+  fs.writeFileSync(cases, '- vars: {id: S01, question: 甲}\n- vars: {id: S01, question: 乙}\n')
+  assert.throws(() => suite.cases(), /題號重複：S01/)
+  fs.writeFileSync(cases, '- vars: {id: S01, question: " "}\n- vars: {id: S02}\n')
+  assert.deepEqual(suite.check().errors, ['S01：題目空白', 'S02：題目空白'])
+})
+
 test('頁面禁止行內腳本與外部資源', async () => {
   const { headers } = await send('GET', '/')
   assert.match(headers['content-security-policy'], /default-src 'none'; script-src 'self'/)

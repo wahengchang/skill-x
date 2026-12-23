@@ -108,9 +108,12 @@ export class Suite {
     // group 可省略。要用就每題都寫，網頁才能依分組切換。
     const grouped = list.filter(item => item?.group !== undefined).length
     if (grouped && (grouped !== list.length || !list.every(({ group }) => typeof group === 'string' && /^[a-z0-9-]{1,20}$/.test(group)))) throw new UserError('dev.yaml 的 group 須每題都有，且只用小寫英文、數字或連字號')
+    const seen = new Set()
     return list.map(({ description, group, vars }) => {
       const id = vars?.id
       if (!/^[A-Z][0-9]+$/.test(id)) throw new UserError('dev.yaml 有不正確的題號')
+      if (seen.has(id)) throw new UserError(`dev.yaml 的題號重複：${id}`)
+      seen.add(id)
       const question = String(vars.question ?? ''), source = String(vars.source ?? '')
       return {
         id, description: String(description ?? ''), group, question, source,
@@ -181,6 +184,7 @@ export class Suite {
     const report = { errors: [], notes: [], total: 0, confirmed: 0 }
     for (const item of this.cases()) {
       const list = this.answers(item)
+      if (!item.question.trim()) report.errors.push(`${item.id}：題目空白`)
       if (list.length !== PER_CASE) report.notes.push(`${item.id}：有 ${list.length} 份答案，預期 ${PER_CASE} 份`)
       for (const answer of list) {
         const label = `${item.id}/${answer.n}.md`
