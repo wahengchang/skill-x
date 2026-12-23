@@ -90,6 +90,7 @@ export class Rewriter {
 
   start({ id, basis, question, source, scope }) {
     if (this.job?.state === 'running') throw new UserError('A rewrite is already running. Wait for it to finish', 409)
+    if (!this.backups) throw new UserError('Rewriting is off because Git is not available, so a backup cannot be kept', 409)
     if (typeof question !== 'string' || typeof source !== 'string' || !['one', 'all'].includes(scope)) throw new UserError('Invalid input', 422)
     question = tidy(question).trim()
     source = tidy(source).trimEnd()

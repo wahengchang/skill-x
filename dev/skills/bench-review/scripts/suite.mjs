@@ -132,6 +132,14 @@ const approval = (suite, item, n, meta, body) => sha(JSON.stringify([
   suite, item.id, n, item.basis, item.rules, lf(body), meta.score, meta.ai_score ?? null, lf(meta.reason ?? ''),
 ]))
 
+// 列表頁顯示的題組：有題目也有答案，而且不是匯入到一半的暫存目錄。
+export function suites(root) {
+  let names
+  try { names = fs.readdirSync(path.join(root, 'benchmarks')).sort() } catch (error) { if (error.code === 'ENOENT') return []; throw error }
+  const has = (name, relative) => { try { within(root, name, relative); return true } catch { return false } }
+  return names.filter(name => /^[a-z0-9][a-z0-9-]*$/.test(name) && !/^tmp-[0-9a-f]{12}$/.test(name) && has(name, 'cases/dev.yaml') && has(name, 'answers'))
+}
+
 export class Suite {
   constructor(root, name) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new UserError('suite 名稱不正確')

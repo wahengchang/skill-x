@@ -7,8 +7,10 @@
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body data-view="list">
 <header>
+  <a id="back">← List</a>
+  <span id="suite"></span>
   <div id="groups" role="group" aria-label="Groups"></div>
   <nav id="cases" aria-label="Questions"></nav>
   <div class="aside">
@@ -18,12 +20,14 @@
       <p>1 Unusable<br>2 Needs major work<br>3 Needs small fixes<br>4 Ready to use</p>
       <p><i class="ai"></i> Score suggested by AI</p>
       <button id="order" type="button"></button>
+      <button id="hide" type="button"></button>
       <button id="reload" type="button">Reload files</button>
       <button id="stop" type="button">Quit</button>
     </div>
   </details>
   </div>
 </header>
+<div id="list"></div>
 <div id="stage">
   <details id="brief"><summary></summary><div></div></details>
   <div id="job" role="status"></div>

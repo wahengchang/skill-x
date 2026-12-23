@@ -12,7 +12,8 @@ import { convert, list } from '../scripts/import.mjs'
 import { configure, rendererFor } from '../ui/render.js'
 import { promptOf } from '../ui/prompt.js'
 import { parseAnswer, replaceInputs, Suite, updateAnswer } from '../scripts/suite.mjs'
-import { createServer, preferredPort } from '../scripts/server.mjs'
+import { cell, nextSuite, overview } from '../ui/list.js'
+import { createServer, library, preferredPort } from '../scripts/server.mjs'
 
 const DRAFT = { status: 'draft', score: 3, ai_score: 3, reason: '理由：含 # 與 "引號"', origin: 'ai-draft' }
 const BODY = '第一行\n\n  ├─ 縮排\n---\n結尾\n'
@@ -252,14 +253,14 @@ test('只有題目和答案也能開啟與定稿，不認得的欄位與寫錯�
 
 test('open.sh：路徑含空格可以啟動，錯誤時立刻說明原因', async () => {
   const script = fileURLToPath(new URL('../scripts/open.sh', import.meta.url)), project = path.join(root, '有 空格')
-  const run = (cwd, ...args) => spawnSync('/bin/sh', [script, ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, GIT_CEILING_DIRECTORIES: root } })
+  const run = (cwd, ...args) => spawnSync('/bin/sh', [script, ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, GIT_CEILING_DIRECTORIES: root, HOME: root } })
   fs.mkdirSync(project)
-  assert.match(run(project, 'demo').stderr, /請在 Git 專案內執行/)
+  assert.match(run('/usr', 'demo').stderr, /找不到 benchmarks\//)
   spawnSync('git', ['init', '-q', project])
-  assert.match(run(project).stderr, /請指定題組。現有題組：無/)
+  assert.match(run(project).stderr, /還沒有可以評分的題組/)
   fs.cpSync(path.join(root, 'benchmarks'), path.join(project, 'benchmarks'), { recursive: true })
   assert.match(run(project, 'nope').stderr, /找不到題組.*\n現有題組：demo/)
-  const { stdout } = run(project, 'demo'), [base, key] = stdout.trim().split('：')[1].split('/#')
+  const { stdout } = run(project, 'demo'), [base, key] = /(http:\S+)\/#(\w+)\/demo$/.exec(stdout.trim()).slice(1)
   const stopped = await fetch(base + '/api/stop', { method: 'POST', headers: { Origin: base, 'X-Token': key } })
   assert.equal(stopped.status, 200)
   await new Promise(done => setTimeout(done, 300))
@@ -505,4 +506,115 @@ test('依內容選擇顯示方式，任何一種都不輸出原始 HTML', () => 
     assert.doesNotMatch(html, /<img/)
     assert.match(html, /&lt;img/)
   }
+})
+
+// 專案模式：一個服務管多個題組。
+const second = () => {
+  const other = path.join(root, 'benchmarks/other')
+  fs.mkdirSync(path.join(other, 'cases'), { recursive: true })
+  fs.mkdirSync(path.join(other, 'answers/S01'), { recursive: true })
+  fs.writeFileSync(path.join(other, 'cases/dev.yaml'), '- vars: {id: S01, question: 另一題}\n')
+  fs.writeFileSync(path.join(other, 'answers/S01/1.md'), formatAnswer(DRAFT, '另一份\n'))
+  return other
+}
+const project = async options => {
+  await new Promise(done => server.close(done))
+  ;({ server, token, rewriter } = createServer(library(root), { ask: (...args) => ask(...args), backups: name => path.join(root, 'backups-' + name), ...options }))
+  await new Promise(done => server.listen(0, '127.0.0.1', done))
+  port = server.address().port
+}
+const json = async (...args) => JSON.parse((await send(...args)).text)
+
+test('多個題組有相同題號時，讀取、保存與重寫都不會混到', async () => {
+  const other = second(), untouched = path.join(other, 'answers/S01/1.md')
+  await project()
+  assert.deepEqual((await json('GET', '/api/suites')).map(({ suite, cases }) => [suite, cases.map(({ id, question }) => [id, question])]),
+    [['demo', [['S01', '問'], ['S02', '問二']]], ['other', [['S01', '另一題']]]])
+  assert.equal((await json('GET', '/api/case?id=S01&suite=other')).answers[0].body, '另一份\n')
+  const before = fs.readFileSync(untouched, 'utf8')
+  assert.equal((await send('PUT', '/api/answer?suite=demo', { data: input() })).status, 200)
+  assert.equal(current().meta.score, 2)
+  assert.equal(fs.readFileSync(untouched, 'utf8'), before)
+
+  const mine = fs.readFileSync(file(), 'utf8'), basis = new Suite(root, 'other').case('S01').basis
+  ask = async () => three(1)
+  assert.equal((await send('POST', '/api/rewrite?suite=other', { data: { id: 'S01', basis, question: '換題', source: '', scope: 'one' } })).status, 200)
+  for (let i = 0; i < 100 && (await json('GET', '/api/rewrite?suite=other')).state === 'running'; i++) await new Promise(done => setTimeout(done, 20))
+  assert.equal((await json('GET', '/api/rewrite?suite=other')).state, 'done')
+  assert.equal((await json('GET', '/api/rewrite?suite=demo')).state, 'idle')
+  assert.equal(new Suite(root, 'other').case('S01').question, '換題')
+  assert.equal(fs.readFileSync(file(), 'utf8'), mine)
+  assert.ok(fs.existsSync(path.join(root, 'backups-other')) && !fs.existsSync(path.join(root, 'backups-demo')))
+})
+
+test('題組名稱無效會拒絕；一個題組壞掉不影響其他；沒有答案的不列出', async () => {
+  const other = second()
+  fs.mkdirSync(path.join(root, 'benchmarks/empty/cases'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'benchmarks/empty/cases/dev.yaml'), '[]')
+  fs.writeFileSync(path.join(other, 'cases/dev.yaml'), '不是清單')
+  fs.symlinkSync(dir, path.join(root, 'benchmarks/linked'))
+  await project()
+  const list = await json('GET', '/api/suites')
+  assert.deepEqual(list.map(({ suite, error }) => [suite, Boolean(error)]), [['demo', false], ['other', true]])
+  assert.equal((await send('GET', '/api/suite?suite=demo')).status, 200)
+  for (const name of ['..', '../demo', '%2e%2e%2fdemo', 'linked', 'nope', '']) assert.ok((await send('GET', '/api/suite?suite=' + name)).status >= 400, name)
+  assert.ok((await send('GET', '/api/suite')).status >= 400)
+  assert.equal((await send('GET', '/api/suites', { headers: { 'X-Token': 'x' } })).status, 403)
+})
+
+test('定稿後可以重評再定稿；改評分標準會列入 Re-check', async () => {
+  await project()
+  const put = patch => send('PUT', '/api/answer?suite=demo', { data: { ...input(), rules: suite.case('S01').rules, ...patch } })
+  const counts = async () => overview(await json('GET', '/api/suites')).sections[0].counts
+  assert.equal((await put({ status: 'confirmed', score: 4 })).status, 200)
+  assert.deepEqual(await counts(), { all: 2, todo: 1, recheck: 0 })
+  assert.equal((await put({ score: 1, reason: '標準改了' })).status, 200)
+  assert.equal((await put({ status: 'confirmed', score: 1, reason: '標準改了' })).status, 200)
+  assert.deepEqual([current().meta.status, current().meta.score, current().stale], ['confirmed', 1, false])
+  fs.writeFileSync(path.join(dir, 'rubric.md'), '新標準')
+  assert.deepEqual(await counts(), { all: 2, todo: 2, recheck: 1 })
+})
+
+test('列表：未保存優先顯示，全部定稿後找到下一個題組', () => {
+  const done = { n: 1, status: 'confirmed' }, draft = { n: 1, status: 'draft' }
+  const list = [{ suite: 'a', cases: [{ id: 'L1', question: 'x', answers: [draft] }] }, { suite: 'b', cases: [{ id: 'L1', question: 'y', answers: [done] }] }, { suite: 'c', error: '壞了' }]
+  assert.deepEqual([overview(list).done, overview(list).total], [1, 2])
+  assert.deepEqual(nextSuite(overview(list), 'b'), { suite: 'a', id: 'L1' })
+  assert.deepEqual([['done', 4], ['stale', 4], ['dirty', 4], ['', 4]].map(([state, score]) => [cell(state, score, false), cell(state, score, true)]), [['4', '✓'], ['4 ↻', '↻'], ['●', '●'], ['–', '–']])
+  assert.equal(nextSuite(overview(list), 'a'), undefined)
+  const view = overview(list, (suite, id) => suite === 'b' && id === 'L1')
+  assert.deepEqual(view.sections.map(({ rows }) => rows.map(({ states }) => states)), [[['']], [['dirty']], []])
+})
+
+test('沒有備份位置時停用重寫，其他功能照常', async () => {
+  await project({ backups: undefined })
+  assert.equal((await json('GET', '/api/suite?suite=demo')).rewrite, false)
+  const before = tree(), { status, text } = await send('POST', '/api/rewrite?suite=demo', { data: { id: 'S01', basis: suite.case('S01').basis, question: '新', source: '', scope: 'one' } })
+  assert.equal(status, 409)
+  assert.match(text, /Git is not available/)
+  assert.deepEqual(tree(), before)
+  assert.equal((await send('PUT', '/api/answer?suite=demo', { data: input() })).status, 200)
+})
+
+test('open.sh：git 壞掉時仍能開啟、保存、重開；git 恢復後換成新服務', async () => {
+  const script = fileURLToPath(new URL('../scripts/open.sh', import.meta.url))
+  const run = (...args) => spawnSync('/bin/sh', [script, ...args], { cwd: dir, encoding: 'utf8', timeout: 15000, env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: root } })
+  const parse = ({ stdout, stderr }) => { const found = /(http:\S+)\/#(\w+)(\S*)/.exec(stdout); assert.ok(found, stderr); return found.slice(1) }
+  const api = (base, key, method, url, data) => fetch(base + url, { method, headers: { Origin: base, 'X-Token': key, 'Content-Type': 'application/json' }, body: data && JSON.stringify(data) })
+  fs.writeFileSync(path.join(root, '.git'), 'gitdir: /nonexistent/skill-x\n')
+  const first = run(), [base, key, at] = parse(first)
+  try {
+    assert.match(first.stderr, /讀不到這個專案的 git 資料/)
+    assert.equal(at, '')
+    assert.equal((await api(base, key, 'PUT', '/api/answer?suite=demo', input())).status, 200)
+    assert.equal(current().meta.score, 2)
+    assert.deepEqual(parse(run('demo')), [base, key, '/demo'])
+    fs.rmSync(path.join(root, '.git'))
+    spawnSync('git', ['init', '-q', root])
+    const healed = run(), next = parse(healed)
+    assert.equal(healed.stderr, '')
+    assert.notEqual(next[1], key)
+    assert.equal((await (await api(next[0], next[1], 'GET', '/api/suite?suite=demo')).json()).rewrite, true)
+    assert.equal((await api(next[0], next[1], 'POST', '/api/stop')).status, 200)
+  } finally { await api(base, key, 'POST', '/api/stop').catch(() => {}) }
 })
