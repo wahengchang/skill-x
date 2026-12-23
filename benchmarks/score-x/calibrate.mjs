@@ -100,11 +100,18 @@ async function calibrate(out,live) {
 }
 
 const [mode,path]=process.argv.slice(2)
-assert(process.argv.length===4 && ['run','verify'].includes(mode) && path?.trim(),
-  'calibrate.mjs run|verify benchmarks/score-x/runs/<目錄名>')
+assert(process.argv.length===4 && ['run','verify','disagreements'].includes(mode) && path?.trim(),
+  'calibrate.mjs run|verify|disagreements benchmarks/score-x/runs/<目錄名>')
 const out=resolve(path)
 if(mode==='run') {
   assert.equal(dirname(out),join(import.meta.dirname,'runs'),'校準紀錄限放在本機 runs/ 下')
   assert(!lstatSync(dirname(out),{throwIfNoEntry:false})?.isSymbolicLink(),'runs/ 不接受符號連結')
 }
-console.log(JSON.stringify(await calibrate(out,mode==='run'),null,2))
+const summary=await calibrate(out,mode==='run')
+const result=mode==='disagreements' ? {
+  total:summary.rows.length,
+  disagreements:summary.rows.filter(r=>r.delta!==0).map(({n,human,blind,delta,humanReason,blindReason})=>({
+    n,answer:`benchmarks/score-x-topics/answers/W1/${n}.md`,human,blind,delta,humanReason,blindReason
+  }))
+} : summary
+console.log(JSON.stringify(result,null,2))

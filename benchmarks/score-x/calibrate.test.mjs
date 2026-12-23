@@ -36,7 +36,7 @@ function fakeCLI() {
   console.log(JSON.stringify({type:'turn.completed'}))
 }
 
-function fixture(t) {
+function fixture(t,scores=human) {
   const root=mkdtempSync(join(realpathSync(tmpdir()),'score-x-w1-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   const runner=join(root,'benchmarks/score-x')
@@ -59,7 +59,7 @@ function fixture(t) {
     const n=i+1
     put('answers/W1/'+n+'.md',newAnswer({body,score:3,reason:'SECRET_REASON_'+n}).replace('status:','author: SECRET_AUTHOR\nstatus:'))
     const a=suite.answer(c,n)
-    suite.save('W1',n,{...c,hash:a.hash,status:'confirmed',score:human[i],reason:a.meta.reason,body})
+    suite.save('W1',n,{...c,hash:a.hash,status:'confirmed',score:scores[i],reason:a.meta.reason,body})
   }
   writeFileSync(join(root,'codex'),'#!'+process.execPath+'\n('+fakeCLI.toString()+')()',{mode:0o700})
   writeFileSync(join(root,'auth.json'),'{}')
@@ -70,6 +70,7 @@ function fixture(t) {
     const result=spawnSync(process.execPath,[join(runner,'calibrate.mjs'),action,target,...extra],{
       cwd:root,encoding:'utf8',timeout:15000,env:{HOME:root,CODEX_HOME:root,PATH:root}})
     assert.equal(result.status,ok?0:1,result.stderr || result.stdout)
+    if(!ok && action==='disagreements') assert.equal(result.stdout,'')
     return ok?result.stdout:result.stderr
   }
   const calls=()=>readFileSync(join(root,'calls'),'utf8').trim().split('\n').map(s=>JSON.parse(s))
@@ -129,6 +130,39 @@ test('三份各開新會話，僅送允許欄位與完整正文，按人工分�
   rmSync(join(root,'auth.json'))
   assert.deepEqual(JSON.parse(run('verify')),summary)
   assert(!existsSync(join(out,'validation')))
+})
+
+test('離線分歧保留正負差、原份號、位置與雙方理由，不改既有對照',t=>{
+  const {root,out,run}=fixture(t)
+  run()
+  const path=join(out,'comparison.json'),original=readFileSync(path,'utf8')
+  rmSync(join(root,'codex'))
+  rmSync(join(root,'auth.json'))
+  assert.deepEqual(JSON.parse(run('disagreements')),{total:3,disagreements:[
+    {n:2,answer:'benchmarks/score-x-topics/answers/W1/2.md',human:4,blind:2,delta:-2,humanReason:'SECRET_REASON_2',blindReason:'判據 2'},
+    {n:3,answer:'benchmarks/score-x-topics/answers/W1/3.md',human:2,blind:3,delta:1,humanReason:'SECRET_REASON_3',blindReason:'判據 3'}
+  ]})
+  assert.equal(readFileSync(path,'utf8'),original)
+  assert.equal(run('verify'),original)
+  const altered=JSON.parse(original)
+  altered.rows[1].delta=0
+  writeFileSync(path,JSON.stringify(altered))
+  assert.match(run('disagreements',false),/對照與評閱不符/)
+})
+
+test('離線分歧在完全同分時回傳空清單，仍須核對全部紀錄',t=>{
+  const {out,run,calls}=fixture(t,[1,2,3])
+  run()
+  assert.deepEqual(JSON.parse(run('disagreements')),{total:3,disagreements:[]})
+  const path=join(out,'W1-3-audit.json')
+  const raw=JSON.parse(readFileSync(path,'utf8'))
+  raw.body=JSON.stringify({score:3,reason:'同分但理由已變'})
+  writeFileSync(path,JSON.stringify(raw))
+  assert.match(run('disagreements',false),/評閱與原始紀錄不符/)
+  rmSync(path)
+  assert.match(run('disagreements',false),/ENOENT/)
+  assert(!existsSync(path))
+  assert.equal(calls().length,3)
 })
 
 test('限定 W1 三份同版有效定稿，缺件、草稿、失效、換份、額外參數皆在登入前停止',t=>{

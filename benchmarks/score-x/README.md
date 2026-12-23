@@ -28,6 +28,14 @@ node benchmarks/score-x/calibrate.mjs run "$out"
 node benchmarks/score-x/calibrate.mjs verify "$out"
 ```
 
+只看整份分數不同的原答，可用同一批次執行離線分歧檢視。
+
+```sh
+node benchmarks/score-x/calibrate.mjs disagreements "$out"
+```
+
+完整重驗通過後才將 JSON 印到標準輸出。`total` 是核對份數，`disagreements` 依原份號 `n` 列出原答路徑 `answer`（相對於 repo 根目錄）、人工分 `human`、盲評分 `blind`、差值 `delta`（盲評減人工）與原理由 `humanReason`、`blindReason`。同分不比較理由，全部同分時清單為 `[]`。核對失敗會以非零狀態結束，標準輸出留空。此指令不改分、不寫檔。理由請留在本機，若需另存請放在批次目錄外。
+
 重驗檢查紀錄一致性，無法證明服務端模型身分或偵測整套證據被同步偽造。三份定稿只用來檢視本題的判分差異，不能推論通用準確率。校準入口不執行 R1、驗證題或保留題。下節的正式評測會另外生成新作答，須另行授權。
 
 ## 用管理題組執行 W1
