@@ -239,7 +239,8 @@ function widen() {
 function fit(area) {
   if (!area) return
   area.style.height = ''
-  const full = judge || document.activeElement === area || area.matches(':hover')
+  // 先看評分時，評語在答案上方；滑過就展開會讓答案跳動，所以點了才展開。
+  const full = document.activeElement === area || !judge && area.matches(':hover')
   area.classList.toggle('full', full)
   if (full) area.style.height = Math.min(area.scrollHeight, 200) + 'px'
   else area.scrollTop = 0
@@ -263,20 +264,20 @@ function build(n) {
   let text
   if (editing) text = el('textarea', { className: 'text', value: now.body, spellcheck: false, 'aria-label': '答案', oninput: () => change(n, { body: text.value }) })
   else { text = preview(now.body); text.ondblclick = event => { if (!event.target.closest('summary')) toggle() } }
-  const reason = el('textarea', { className: 'reason', rows: 1, value: now.reason, placeholder: '為什麼給這個分數？', 'aria-label': '理由',
+  const reason = el('textarea', { className: 'reason', title: '評語，點一下看全文或修改', rows: 1, value: now.reason, placeholder: '為什麼給這個分數？', 'aria-label': '理由',
     oninput: () => { change(n, { reason: reason.value }); fit(reason) }, onfocus: () => fit(reason), onblur: () => fit(reason), onmouseenter: () => fit(reason), onmouseleave: () => fit(reason) })
 
-  root.append(
-    text,
-    el('button', { type: 'button', className: 'pen', title: editing ? '看排版後的樣子，還不會保存' : '編輯全文', 'aria-label': editing ? '預覽' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '預覽' : '✎'))
+  // 複製和編輯都是針對答案，所以和答案放在一起。
+  root.append(el('div', { className: 'answer' }, el('div', { className: 'tools' }, el('span', {}, '答案'),
+    copy('複製', () => values(n).body),
+    el('button', { type: 'button', className: 'pen', title: editing ? '看排版後的樣子，還不會保存' : '編輯全文', 'aria-label': editing ? '預覽' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '預覽' : '✎ 編輯')), text))
   const foot = el('div', { className: 'foot' })
   if (answer.problems.length) foot.append(el('p', { className: 'note' }, `需要修正：${answer.problems.join('；')}`))
   if (store.notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, store.notes.get(name)))
   foot.append(el('div', { className: 'rate' },
     pick('score', '分數', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value} 分：${word}${Number(value) === ai ? '（AI 建議）' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => { change(n, { score }); card(n).querySelector('.unrated')?.remove() }),
-    now.score == null && el('span', { className: 'unrated' }, '還沒評分'),
-    copy('複製', () => values(n).body)),
-    ...judge ? [reason] : [el('div', { className: 'last' }, reason, cancel(n), action(n))])
+    now.score == null && el('span', { className: 'unrated' }, '還沒評分')),
+    ...judge ? [el('label', { className: 'why' }, '評語', reason)] : [el('div', { className: 'last' }, el('label', { className: 'why' }, '評語', reason), cancel(n), action(n))])
   // 畫面由上到下就是工作順序，Tab 鍵也照這個順序走。
   if (judge) { root.prepend(foot); root.append(el('div', { className: 'last' }, cancel(n), action(n))) } else root.append(foot)
   return root
