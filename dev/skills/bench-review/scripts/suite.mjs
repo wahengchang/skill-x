@@ -63,6 +63,41 @@ export function updateAnswer(text, patch, body) {
   throw new UserError('這個檔案的欄位用了特殊的 YAML 寫法，自動修改會影響其他欄位。請直接修改檔案', 422)
 }
 
+export const newAnswer = ({ body, score, reason }) => {
+  const meta = { status: 'draft', score, ai_score: score, reason: String(reason).trim() }, text = String(body).replace(/\r\n?/g, '\n').replace(/\n*$/, '\n')
+  const wrong = problems(meta, text)
+  if (wrong.length) throw new UserError('AI 的答案不能用：' + wrong.join('；'))
+  return `---\n${YAML.stringify(meta, { lineWidth: 0 })}---\n${text}`
+}
+
+// 換掉指定題目的 question 和 source。相同的長背景只存一份，其他題用別名引用。
+export function replaceInputs(text, changes) {
+  const document = YAML.parseDocument(text), before = YAML.parse(text), items = document.contents.items
+  const want = before.map(item => {
+    const vars = { ...item.vars, ...changes.get(item.vars.id) }
+    if (vars.source === '') delete vars.source
+    return { ...item, vars }
+  })
+  // 沿用原本的別名，差異才只有真正改過的地方。
+  const names = items.map(item => { const node = item.getIn(['vars', 'source'], true); return node?.anchor ?? (YAML.isAlias(node) ? node.source : undefined) })
+  const first = new Map(), sources = want.map(({ vars }) => vars.source)
+  const scalar = value => { const node = new YAML.Scalar(value); if (value.includes('\n')) node.type = 'BLOCK_LITERAL'; return node }
+  items.forEach((item, i) => {
+    const vars = item.get('vars', true), { question } = changes.get(want[i].vars.id) ?? {}, source = sources[i]
+    if (question !== undefined && question !== before[i].vars.question) vars.set('question', scalar(question))
+    if (source === undefined) return vars.delete('source')
+    if (typeof source !== 'string') return
+    if (first.has(source)) return vars.set('source', new YAML.Alias(first.get(source)))
+    const node = scalar(source)
+    if (sources.lastIndexOf(source) > i) { node.anchor = names[i] && ![...first.values()].includes(names[i]) ? names[i] : `source${first.size + 1}`; first.set(source, node.anchor) }
+    vars.set('source', node)
+  })
+  let next
+  try { next = document.toString({ lineWidth: 0 }) } catch { /* 下面一起處理 */ }
+  if (!next || !isDeepStrictEqual(YAML.parse(next), want)) throw new UserError('dev.yaml 用了特殊的寫法，請直接修改檔案', 422)
+  return next
+}
+
 export function problems(meta, body) {
   const out = []
   const score = value => Number.isInteger(value) && value >= 1 && value <= 4
@@ -166,18 +201,33 @@ export class Suite {
     if (wrong.length) throw new UserError(wrong.join('；'), 422)
 
     const next = updateAnswer(text, patch, body)
-    const dir = this.inside('answers/' + id)
+    this.write(`answers/${id}/${n}.md`, next, () => {
+      if (this.answer(item, n).hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: this.answer(item, n) })
+    })
+    return this.answer(item, n)
+  }
+
+  // 先寫暫存檔再換名，避免留下寫到一半的檔案。
+  write(relative, text, guard = () => {}) {
+    const parent = path.dirname(relative)
+    if (/^answers\/[A-Z][0-9]+$/.test(parent)) {
+      for (const each of ['answers', parent]) {
+        const target = path.join(this.dir, each)
+        if (!fs.lstatSync(target, { throwIfNoEntry: false })) fs.mkdirSync(target)
+        this.inside(each)
+      }
+    }
+    const dir = this.inside(parent), name = path.basename(relative)
     const temp = path.join(dir, `.tmp-${randomBytes(6).toString('hex')}`)
     try {
       const fd = fs.openSync(temp, 'wx', 0o644)
-      try { fs.writeFileSync(fd, next); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
-      if (this.answer(item, n).hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: this.answer(item, n) })
-      fs.renameSync(temp, path.join(dir, n + '.md'))
+      try { fs.writeFileSync(fd, text); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+      guard()
+      fs.renameSync(temp, path.join(dir, name))
     } catch (error) {
       fs.rmSync(temp, { force: true })
       throw error
     }
-    return this.answer(item, n)
   }
 
   check() {

@@ -3,6 +3,7 @@ import * as fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Rewriter } from './rewrite.mjs'
 import { Suite, UserError } from './suite.mjs'
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -26,7 +27,8 @@ const HEADERS = {
 const diagramPolicy = host => `sandbox allow-scripts; default-src 'none'; script-src http://${host}; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors http://${host}`
 const IDLE_MS = 2 * 60 * 60 * 1000
 
-export function createServer(suite, { token = randomBytes(24).toString('hex'), onStop = () => {} } = {}) {
+export function createServer(suite, { token = randomBytes(24).toString('hex'), onStop = () => {}, ask, backups } = {}) {
+  const rewriter = new Rewriter(suite, { ask, backups })
   let last = Date.now()
   const same = value => typeof value === 'string' && value.length === token.length && timingSafeEqual(Buffer.from(value), Buffer.from(token))
 
@@ -55,14 +57,20 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     }
     if (route === 'GET /api/case') {
       const item = suite.case(url.searchParams.get('id'))
-      return { ...item, answers: suite.answers(item) }
+      const shared = item.source ? suite.cases().filter(other => other.source === item.source).map(other => other.id) : []
+      return { ...item, shared, answers: suite.answers(item) }
     }
     if (route === 'PUT /api/answer') {
       const input = await body(request)
+      if (rewriter.busy(input.id)) throw new UserError('這一題正在重寫，沒有保存', 409)
       return suite.save(input.id, input.n, input)
     }
+    if (route === 'GET /api/rewrite') return rewriter.status()
+    if (route === 'POST /api/rewrite') return rewriter.start(await body(request))
+    if (route === 'POST /api/rewrite/cancel') { rewriter.cancel(); return { ok: true } }
+    if (route === 'POST /api/rewrite/undo') return rewriter.undo()
     if (route === 'POST /api/ping') return { ok: true }
-    if (route === 'POST /api/stop') { setTimeout(onStop, 50); return { ok: true } }
+    if (route === 'POST /api/stop') { rewriter.cancel(); setTimeout(onStop, 50); return { ok: true } }
     throw new UserError('沒有這個動作', 404)
   }
 
@@ -90,7 +98,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
   })
   const timer = setInterval(() => { if (Date.now() - last > IDLE_MS) onStop() }, 60_000)
   timer.unref()
-  return { server, token }
+  return { server, token, rewriter }
 }
 
 export const preferredPort = (root, name) => 20000 + createHash('sha256').update(`${root}\0${name}`).digest().readUInt16BE(0) % 12000
@@ -107,8 +115,8 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
       process.exitCode = report.errors.length ? 1 : 0
     } else {
       suite.cases()
-      const stop = () => { try { fs.rmSync(stateFile, { force: true }) } finally { process.exit(0) } }
-      const { server, token } = createServer(suite, { onStop: stop })
+      const stop = () => { rewriter.cancel(); try { fs.rmSync(stateFile, { force: true }) } finally { process.exit(0) } }
+      const { server, token, rewriter } = createServer(suite, { onStop: () => stop(), backups: stateFile.replace(/\.state$/, '') + '.backup' })
       process.on('SIGINT', stop).on('SIGTERM', stop)
       // 每個題組用固定埠號，瀏覽器才能找回上次暫存的修改；被占用時改用任意埠號。
       server.once('error', error => {

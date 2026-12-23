@@ -6,13 +6,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, test } from 'node:test'
-import { parseAnswer, Suite, updateAnswer } from '../scripts/suite.mjs'
+import { parseAnswer, replaceInputs, Suite, updateAnswer } from '../scripts/suite.mjs'
 import { createServer, preferredPort } from '../scripts/server.mjs'
 
 const DRAFT = { status: 'draft', score: 3, ai_score: 3, reason: '理由：含 # 與 "引號"', origin: 'ai-draft' }
 const BODY = '第一行\n\n  ├─ 縮排\n---\n結尾\n'
 const formatAnswer = (meta, body) => `---\n${Object.entries(meta).map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`).join('')}---\n${body.replace(/\n*$/, '\n')}`
-let root, dir, suite, server, token, port
+let root, dir, suite, server, token, port, rewriter, ask
 
 beforeEach(async () => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bench-review-')))
@@ -23,7 +23,7 @@ beforeEach(async () => {
   fs.writeFileSync(path.join(dir, 'cases/holdout.yaml'), '- vars: {id: X99, question: 祕密}\n')
   fs.writeFileSync(path.join(dir, 'answers/S01/1.md'), formatAnswer(DRAFT, BODY))
   suite = new Suite(root, 'demo')
-  ;({ server, token } = createServer(suite))
+  ;({ server, token, rewriter } = createServer(suite, { ask: (...args) => ask(...args), backups: path.join(root, 'backups') }))
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   port = server.address().port
 })
@@ -284,4 +284,93 @@ test('安裝腳本：可重複執行，不覆蓋不同的副本或別的同名 s
   fs.mkdirSync(link)
   assert.equal(run('--replace').status, 1)
   assert.deepEqual(fs.readdirSync(path.join(home, '.agents')), ['skills'])
+})
+
+const three = count => ({ answers: [4, 2, 1, 3].slice(0, count).map(score => ({ body: `新答案 ${score}`, score, reason: `理由: ${score}` })) })
+const tree = () => Object.fromEntries(['cases/dev.yaml', 'answers/S01/1.md', 'answers/S02/1.md', 'answers/S02/2.md', 'answers/S02/3.md'].map(name => [name, fs.existsSync(path.join(dir, name)) ? fs.readFileSync(path.join(dir, name), 'utf8') : null]))
+const rewrite = patch => send('POST', '/api/rewrite', { data: { id: 'S01', basis: suite.case('S01').basis, question: '新題目', source: '新背景\n第二行', scope: 'one', ...patch } })
+
+test('改 input 只重寫這一題，共用背景的其他題不變，可以復原', async () => {
+  const before = tree(), prompts = []
+  ask = async (text, schema) => { prompts.push(text); return three(schema.properties.answers.minItems) }
+  assert.equal((await rewrite()).status, 200)
+  await rewriter.job.finished
+  assert.equal(rewriter.status().state, 'done')
+  assert.deepEqual(suite.cases().map(({ question, source }) => [question, source]), [['新題目', '新背景\n第二行'], ['問二', '規格']])
+  const { meta, body } = current()
+  assert.deepEqual([meta, body], [{ status: 'draft', score: 4, ai_score: 4, reason: '理由: 4' }, '新答案 4\n'])
+  assert.equal(JSON.parse(prompts[0].slice(prompts[0].lastIndexOf('\n\n{') + 2)).prompt, '新題目\n\n新背景\n第二行')
+  assert.doesNotMatch(prompts[0], /祕密|X99/)
+  assert.equal((await send('POST', '/api/rewrite/undo')).status, 200)
+  assert.deepEqual(tree(), before)
+  assert.equal((await send('POST', '/api/rewrite/undo')).status, 409)
+})
+
+test('共用背景的題目一起重寫，背景仍只存一份，新增的檔案復原時會移除', async () => {
+  const before = tree()
+  ask = async (_, schema) => three(schema.properties.answers.minItems)
+  await rewrite({ scope: 'all' })
+  await rewriter.job.finished
+  assert.deepEqual(suite.cases().map(({ question, source }) => [question, source]), [['新題目', '新背景\n第二行'], ['問二', '新背景\n第二行']])
+  assert.equal(tree()['cases/dev.yaml'].match(/新背景/g).length, 1)
+  assert.deepEqual([suite.numbers('S02'), suite.check().errors], [[1, 2, 3], []])
+  rewriter.undo()
+  assert.deepEqual(tree(), before)
+})
+
+test('重寫失敗、取消、途中檔案被改，都不會動到檔案', async () => {
+  const before = tree()
+  for (const reply of [{ answers: [] }, { answers: [{ body: ' ', score: 4, reason: 'x' }] }, { answers: [{ body: 'x', score: 9, reason: 'x' }] }]) {
+    ask = async () => reply
+    await rewrite()
+    await rewriter.job.finished
+    assert.equal(rewriter.status().state, 'failed')
+    assert.deepEqual(tree(), before)
+  }
+  ask = (_, __, signal) => new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('停'))))
+  await rewrite()
+  assert.equal((await rewrite()).status, 409)
+  assert.equal((await send('PUT', '/api/answer', { data: input() })).status, 409)
+  await send('POST', '/api/rewrite/cancel')
+  await rewriter.job.finished
+  assert.equal(rewriter.status().error, '已取消')
+  ask = async () => { fs.appendFileSync(file(), '外部修改\n'); return three(1) }
+  await rewrite()
+  await rewriter.job.finished
+  assert.match(rewriter.status().error, /被改過/)
+  assert.deepEqual(tree(), { ...before, 'answers/S01/1.md': before['answers/S01/1.md'] + '外部修改\n' })
+})
+
+test('重寫後又改過就不能復原；過期的題目和空白題目會拒絕', async () => {
+  ask = async () => three(1)
+  assert.equal((await rewrite({ basis: 'old' })).status, 409)
+  assert.equal((await rewrite({ question: ' ' })).status, 422)
+  assert.equal((await rewrite({ id: 'X99' })).status, 404)
+  await rewrite()
+  await rewriter.job.finished
+  suite.save('S01', 1, input({ body: '我的修改' }))
+  assert.equal(rewriter.status().undo, null)
+  assert.throws(() => rewriter.undo(), error => error.code === 409)
+  assert.equal(current().body, '我的修改\n')
+})
+
+test('定稿過的答案會當成範例，草稿不會', async () => {
+  suite.save('S01', 1, input({ status: 'confirmed', reason: '我的標準' }))
+  const seen = []
+  ask = async text => { seen.push(text); return three(1) }
+  await rewrite()
+  await rewriter.job.finished
+  await rewrite()
+  await rewriter.job.finished
+  assert.deepEqual(seen.map(text => text.includes('我的標準')), [true, false])
+})
+
+test('改寫 dev.yaml 保留註解、分組與別名，背景可以拿掉', () => {
+  const text = '# 說明\n- group: a # 註\n  vars: {id: S01, question: 甲, source: &s 長}\n- group: b\n  vars: {id: S02, question: 乙, source: *s}\n- group: b\n  vars: {id: S03, question: 丙, source: *s}\n'
+  const next = replaceInputs(text, new Map([['S01', { source: '', question: '是: 否 #1' }]]))
+  assert.match(next, /# 說明[\s\S]*# 註/)
+  assert.match(next, /&s 長[\s\S]*\*s/)
+  assert.equal(next.match(/長/g).length, 1)
+  fs.writeFileSync(path.join(dir, 'cases/dev.yaml'), next)
+  assert.deepEqual(suite.cases().map(({ question, source, group }) => [question, source, group]), [['是: 否 #1', '', 'a'], ['乙', '長', 'b'], ['丙', '長', 'b']])
 })

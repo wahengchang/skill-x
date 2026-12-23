@@ -304,11 +304,83 @@ function render() {
   $('brief').classList.toggle('bare', !more)
   if (!more) $('brief').open = false
   else if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
-  $('brief').querySelector('summary').replaceChildren(el('span', {}, current.description && el('small', {}, current.description), current.question), more ? el('span', { className: 'open' }) : '')
+  $('brief').querySelector('summary').replaceChildren(el('span', {}, current.description && el('small', {}, current.description), current.question), el('span', { className: 'side' },
+    el('button', { type: 'button', className: 'change', onclick: event => { event.preventDefault(); event.stopPropagation(); editInput() } }, '✎ 修改 input'),
+    more && el('span', { className: 'open' })))
   $('brief').querySelector('div').textContent = current.source
   $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
   widen()
   for (const area of $('main').querySelectorAll('.reason')) fit(area)
+  showJob()
+}
+
+// 修改 input：換掉題目或背景，由 AI 重寫答案、分數和理由。沒送出的內容留在瀏覽器。
+function editInput() {
+  const { current, suite } = store, slot = `input/${suite.suite}/${current.id}`
+  let kept
+  try { kept = JSON.parse(local.get(slot)) } catch { /* 沒有可用的暫存 */ }
+  if (kept?.basis !== current.basis) kept = null
+  const keep = () => local.set(slot, JSON.stringify({ basis: current.basis, question: question.value, source: source.value }))
+  const question = el('textarea', { rows: 2, value: kept?.question ?? current.question, spellcheck: false, oninput: keep })
+  const source = el('textarea', { className: 'long', value: kept?.source ?? current.source, spellcheck: false, oninput: keep })
+  const note = el('p', { className: 'note', role: 'alert' })
+  const submit = async scope => {
+    const ids = scope === 'all' ? current.shared : [current.id]
+    const unsaved = [...store.edits.keys()].filter(name => ids.includes(name.split('/')[0])).length
+    const done = suite.cases.filter(item => ids.includes(item.id)).flatMap(item => item.answers).filter(answer => answer.status === 'confirmed').length
+    if ((unsaved || done) && !confirm(`${[unsaved && `${unsaved} 份還沒保存的修改會消失`, done && `${done} 份已定稿的答案會換成新草稿`].filter(Boolean).join('，')}。要繼續嗎？`)) return
+    try { job = await call('POST', '/api/rewrite', { id: current.id, basis: current.basis, question: question.value, source: source.value, scope }) } catch (error) { note.textContent = error.message; return }
+    $('input').close()
+    showJob()
+    watch()
+  }
+  const many = current.shared.length > 1
+  $('input').replaceChildren(
+    el('label', {}, '題目', question),
+    el('label', {}, '背景', source),
+    many && el('p', { className: 'hint' }, `背景由 ${current.shared.join('、')} 共用。只重寫 ${current.id} 時，其他題不變。`) || '',
+    note,
+    el('div', { className: 'acts' },
+      el('button', { type: 'button', onclick: () => $('input').close() }, '取消'),
+      many && el('button', { type: 'button', className: 'go', onclick: () => submit('all') }, `${current.shared.length} 題都重寫`),
+      el('button', { type: 'button', className: 'go save', onclick: () => submit('one') }, `重寫 ${current.id} 的答案`)))
+  $('input').showModal()
+}
+
+let job, watching
+function showJob() {
+  const running = job?.state === 'running', name = job?.ids.length > 2 ? `${job.ids.length} 題` : job?.ids.join('、')
+  $('main').inert = Boolean(running && job.ids.includes(store.current?.id))
+  const button = (text, onclick) => el('button', { type: 'button', onclick }, text)
+  const act = path => async () => { try { await call('POST', path) } catch (error) { say(error.message) } }
+  $('job').replaceChildren(...running ? [`AI 正在重寫 ${name}，完成 ${job.done}/${job.ids.length}，已經 ${job.seconds} 秒。寫完才會替換。`, button('取消', act('/api/rewrite/cancel'))]
+    : job?.state === 'failed' ? [`${job.error}。input 和答案都沒有改動。`, button('知道了', () => { job = null; showJob() })]
+      : job?.state === 'done' ? [`已重寫 ${name}。`,
+        ...job.undo ? [button('復原成之前的內容', async () => {
+          if ([...store.edits.keys()].some(name => job.ids.includes(name.split('/')[0])) && !confirm('還沒保存的修改會消失。要復原嗎？')) return
+          const { ids } = job
+          try { await call('POST', '/api/rewrite/undo') } catch (error) { return say(error.message) }
+          job = null
+          await renew(ids)
+          say('已復原', true)
+        })] : [],
+        button('知道了', () => { job = null; showJob() })] : [])
+}
+// 答案已換新，這些題目的舊修改不再適用。
+async function renew(ids) {
+  for (const name of [...store.edits.keys()]) if (ids.includes(name.split('/')[0])) store.discard(name)
+  for (const name of [...open]) if (ids.includes(name.split('/')[0])) open.delete(name)
+  await start(store.current?.id)
+}
+async function watch() {
+  clearTimeout(watching)
+  try { job = await call('GET', '/api/rewrite') } catch (error) { say(error.message) }
+  if (job?.state === 'running') { watching = setTimeout(watch, 2000); return showJob() }
+  if (job?.state === 'done') {
+    for (const id of job.ids) local.remove(`input/${store.suite.suite}/${id}`)
+    await renew(job.ids)
+  }
+  showJob()
 }
 
 $('order').onclick = () => {
@@ -330,7 +402,7 @@ $('stop').onclick = async () => {
   store.discardAll()
   clearInterval(ping)
   $('main').replaceChildren(el('p', {}, '已結束，可以關閉這一頁。'))
-  document.querySelector('header').remove(); $('brief').remove()
+  document.querySelector('header').remove(); $('brief').remove(); $('job').remove()
 }
 // 平常靠暫存恢復；只有暫存失敗時才在離開前攔下。
 addEventListener('beforeunload', event => { if (!store.allStored()) event.preventDefault() })
@@ -356,5 +428,8 @@ async function start(id) {
     if (await load(id ?? store.suite.cases[0].id) && found) say(`已恢復 ${found} 份還沒保存的修改` + (extra ? `；另有 ${extra} 份較舊的暫存，下次開啟時恢復` : ''), true)
   } catch (error) { say(error.message) }
 }
-start()
+start().then(async () => {
+  try { job = await call('GET', '/api/rewrite') } catch { return }
+  if (job.state === 'running') watch(); else { job = null; showJob() }
+})
 startPainter()

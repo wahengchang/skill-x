@@ -46,6 +46,21 @@ nav .all{padding:5px 10px;color:var(--good)}
 #brief .open::before{content:"背景 ▾"}
 #brief[open] .open::before{content:"收起 ▴"}
 #brief>summary:hover .open{color:var(--ink)}
+#brief .side{flex:none;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+#brief .change:hover{color:var(--ink)}
+#job{display:flex;align-items:center;gap:8px;margin:0 16px 12px;padding:6px 14px;border-radius:8px;background:var(--well);font-size:14px}
+#job:empty{display:none}
+#job button{color:var(--act)}
+#job button:hover{background:var(--line)}
+main[inert]{opacity:.45}
+#input{width:min(900px,94vw);max-height:94vh;padding:20px;border:0;border-radius:10px;background:var(--card);color:var(--ink)}
+#input::backdrop{background:#000a}
+#input label{display:grid;gap:4px;margin-bottom:12px;color:var(--soft);font-size:14px}
+#input textarea{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--desk);color:var(--ink);font:14px/1.7 var(--mono);resize:vertical}
+#input .long{height:46vh}
+#input .hint{color:var(--soft);font-size:14px}
+#input .note:empty{display:none}
+#input .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 #brief small{margin-right:12px;color:var(--soft);font-size:14px}
 #brief.bare>summary{cursor:default}
 #brief>div{max-height:38vh;overflow:auto;padding:12px 14px 4px;white-space:pre-wrap}
