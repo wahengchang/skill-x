@@ -143,12 +143,17 @@ textarea.text{border:0;background:none;resize:none;font:14px/1.75 var(--mono);ou
 #message:empty{display:none}
 /* 先看評分：三欄的評分區等高，答案從同一條線開始。 */
 @media(min-width:821px){
-  [data-order=judge] main{grid-template-rows:auto minmax(0,1fr) auto;row-gap:0}
-  [data-order=judge] article{grid-row:span 3}
+  [data-order=judge] main{grid-template-rows:auto minmax(0,1fr);row-gap:0}
+  [data-order=judge] article{grid-row:span 2}
   [data-order=judge] article:has(>.foot){display:grid;grid-template-rows:subgrid}
 }
 [data-order=judge] .foot{border-top:0;border-bottom:1px solid var(--line);align-content:start}
-[data-order=judge] article>.last{justify-content:flex-end;padding:10px 12px;border-top:1px solid var(--line)}
+/* 按鈕浮在答案右下角，答案底部留空，捲到底不會被擋住。 */
+[data-order=judge] article>.last{position:absolute;right:18px;bottom:14px}
+[data-order=judge] article>.last button{box-shadow:0 2px 12px #000a}
+[data-order=judge] article>.last button:not(.save){background:var(--well)}
+[data-order=judge] article>.last button:not(.save):hover{background:var(--line)}
+[data-order=judge] .answer .text{padding-bottom:64px}
 @media(max-width:820px){
   body{height:auto;min-height:100vh}
   main,main[data-wide]{grid-template-columns:minmax(0,1fr)}
