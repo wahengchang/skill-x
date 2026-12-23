@@ -1,23 +1,11 @@
 import MarkdownIt from '/markdown-it.mjs'
 import { promptOf, tidy } from '/prompt.js'
+import { configure, rendererFor } from '/render.js'
 import { fields, safeStorage, Store } from '/store.js'
 
 const SCORES = { 1: '不可用', 2: '要大改', 3: '小改可用', 4: '可直接用' }
 
-// 答案是不可信文字：不輸出 HTML、不載入圖片、連結只顯示文字。
-const md = new MarkdownIt({ html: false, linkify: false })
-const { escapeHtml } = md.utils
-md.renderer.rules.image = (tokens, i) => escapeHtml(`［圖片：${tokens[i].content}］`)
-md.renderer.rules.link_open = () => ''
-md.renderer.rules.link_close = (tokens, i) => {
-  let open = i
-  while (open > 0 && tokens[open].type !== 'link_open') open--
-  return escapeHtml(`（${tokens[open].attrGet('href') ?? ''}）`)
-}
-const fence = md.renderer.rules.fence
-md.renderer.rules.fence = (tokens, i, ...rest) => tokens[i].info.trim() === 'mermaid'
-  ? `<figure data-code="${escapeHtml(tokens[i].content)}"></figure>`
-  : fence(tokens, i, ...rest)
+const md = configure(new MarkdownIt({ html: false, linkify: false }))
 
 const session = safeStorage(() => sessionStorage), local = safeStorage(() => localStorage)
 let token = location.hash.slice(1)
@@ -221,12 +209,9 @@ const pick = (className, label, options, chosen, choose) => el('div', { classNam
     return button
   }))
 
-// 純文字答案不經 Markdown 排版，否則樹狀縮排會走樣。
-const markdown = /^(#{1,6} |```|~~~|[-*+] |\d+\. |> |\|)|\*\*/m
 function preview(body) {
   const node = el('div', { className: 'text doc', tabIndex: 0 })
-  if (/^[ \t]*[├└│]/m.test(body) && !body.includes('```') || !markdown.test(body)) node.append(el('p', { className: 'plain' }, body))
-  else node.innerHTML = md.render(body)
+  node.innerHTML = rendererFor(body).html(body, md)
   for (const figure of node.querySelectorAll('figure')) draw(figure)
   return node
 }
@@ -288,7 +273,8 @@ function build(n) {
   if (answer.problems.length) foot.append(el('p', { className: 'note' }, `需要修正：${answer.problems.join('；')}`))
   if (store.notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, store.notes.get(name)))
   foot.append(el('div', { className: 'rate' },
-    pick('score', '分數', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value} 分：${word}${Number(value) === ai ? '（AI 建議）' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => change(n, { score })),
+    pick('score', '分數', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value} 分：${word}${Number(value) === ai ? '（AI 建議）' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => { change(n, { score }); card(n).querySelector('.unrated')?.remove() }),
+    now.score == null && el('span', { className: 'unrated' }, '還沒評分'),
     copy('複製', () => values(n).body)),
     ...judge ? [reason] : [el('div', { className: 'last' }, reason, cancel(n), action(n))])
   // 畫面由上到下就是工作順序，Tab 鍵也照這個順序走。
@@ -324,14 +310,19 @@ function render() {
   const { suite, current } = store
   marks()
   const more = Boolean(current.source.trim())
-  $('brief').classList.toggle('bare', !more)
-  if (!more) $('brief').open = false
-  else if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
-  $('brief').querySelector('summary').replaceChildren(el('span', {}, current.description && el('small', {}, current.description), current.question), el('span', { className: 'side' },
+  if (more && current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
+  $('brief').querySelector('summary').replaceChildren(el('span', { className: 'title' }, current.description && el('small', {}, current.description), current.question), el('span', { className: 'side' },
     el('button', { type: 'button', className: 'change', onclick: event => { event.preventDefault(); event.stopPropagation(); editInput() } }, '✎ 修改 input'),
     copy('複製提示詞', () => current.prompt),
-    more && el('span', { className: 'open' })))
+    el('span', { className: 'open' })))
   $('brief').querySelector('div').textContent = current.source
+  // 題目最多顯示兩行。沒有背景時，題目放不下才需要展開。
+  const was = $('brief').open, title = $('brief').querySelector('.title')
+  $('brief').open = false
+  const long = title.scrollHeight > title.clientHeight + 2
+  $('brief').classList.toggle('plain', !more)
+  $('brief').classList.toggle('bare', !more && !long)
+  $('brief').open = was && (more || long)
   $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
   widen()
   for (const area of $('main').querySelectorAll('.reason')) fit(area)

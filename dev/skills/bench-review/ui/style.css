@@ -44,6 +44,8 @@ nav .all{padding:5px 10px;color:var(--good)}
 #brief>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 14px;border-radius:8px;background:var(--card);font-size:16px}
 #brief .open{flex:none;color:var(--soft);font-size:14px}
 #brief .open::before{content:"背景 ▾"}
+#brief.plain .open::before{content:"全文 ▾"}
+#brief.bare .open,#brief.plain>div{display:none}
 #brief[open] .open::before{content:"收起 ▴"}
 #brief>summary:hover .open{color:var(--ink)}
 #brief .side{flex:none;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
@@ -62,6 +64,9 @@ main[inert]{opacity:.45}
 #input .note:empty{display:none}
 #input .acts .copy{margin-right:auto}
 #input .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+#brief .title{min-width:0;overflow-wrap:anywhere}
+#brief:not([open]) .title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#brief[open] .title{max-height:30vh;overflow:auto;white-space:pre-wrap}
 #brief small{margin-right:12px;color:var(--soft);font-size:14px}
 #brief.bare>summary{cursor:default}
 #brief>div{max-height:38vh;overflow:auto;padding:12px 14px 4px;white-space:pre-wrap}
@@ -83,6 +88,7 @@ textarea.text{padding-right:70px;border:0;border-radius:10px 10px 0 0;background
 .pen[aria-pressed=true]{width:auto;padding:0 10px;color:var(--act);font-size:14px}
 .foot{border-top:1px solid var(--line);padding:12px;display:grid;gap:8px}
 .rate{display:flex;justify-content:space-between;align-items:center}
+.unrated{margin:0 auto 0 12px;color:var(--soft);font-size:14px}
 .copy,.cancel{flex:none;color:var(--soft);font-size:14px}
 .copy:hover,.cancel:hover{color:var(--ink)}
 .last{display:flex;gap:8px;align-items:flex-end}
@@ -120,6 +126,9 @@ textarea.text{padding-right:70px;border:0;border-radius:10px 10px 0 0;background
 .doc table{border-collapse:collapse;font-size:14px;display:block;overflow-x:auto}
 .doc th,.doc td{border-bottom:1px solid var(--line);padding:5px 12px 5px 0;text-align:left;vertical-align:top}
 .doc .plain{white-space:pre-wrap;font:14px/1.75 var(--mono)}
+.doc ol{margin:0}
+.doc .value{white-space:pre-wrap;overflow-wrap:anywhere}
+.doc .json th{color:var(--soft);font-weight:400;white-space:nowrap}
 .versus table{display:table;width:100%;table-layout:fixed}
 .versus th:first-child{width:4.5em;color:var(--soft);font-weight:400}
 .versus td{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft)}

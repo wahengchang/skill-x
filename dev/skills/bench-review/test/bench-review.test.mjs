@@ -6,6 +6,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, test } from 'node:test'
+import MarkdownIt from '../vendor/markdown-it/markdown-it.esm.min.mjs'
+import { ADAPTERS } from '../adapters/index.mjs'
+import { convert, list } from '../scripts/import.mjs'
+import { configure, rendererFor } from '../ui/render.js'
 import { promptOf } from '../ui/prompt.js'
 import { parseAnswer, replaceInputs, Suite, updateAnswer } from '../scripts/suite.mjs'
 import { createServer, preferredPort } from '../scripts/server.mjs'
@@ -96,7 +100,7 @@ test('檔案被外部修改時不覆蓋，並回傳現在的版本', async () =>
 
 test('不完整的內容不能保存', async () => {
   const before = current().hash
-  for (const patch of [{ score: 5 }, { score: '3' }, { reason: ' ' }, { body: '\n' }, { status: 'golden' }]) {
+  for (const patch of [{ score: 5 }, { score: '3' }, { status: 'confirmed', reason: ' ' }, { status: 'confirmed', score: undefined }, { body: '\n' }, { status: 'golden' }]) {
     assert.equal((await send('PUT', '/api/answer', { data: input(patch) })).status, 422)
   }
   assert.equal(current().hash, before)
@@ -252,9 +256,9 @@ test('open.sh：路徑含空格可以啟動，錯誤時立刻說明原因', asyn
   fs.mkdirSync(project)
   assert.match(run(project, 'demo').stderr, /請在 Git 專案內執行/)
   spawnSync('git', ['init', '-q', project])
-  assert.match(run(project).stderr, /請指定題組。\n現有題組： 無/)
+  assert.match(run(project).stderr, /請指定題組。現有題組：無/)
   fs.cpSync(path.join(root, 'benchmarks'), path.join(project, 'benchmarks'), { recursive: true })
-  assert.match(run(project, 'nope').stderr, /找不到題組.*\n現有題組： demo/)
+  assert.match(run(project, 'nope').stderr, /找不到題組.*\n現有題組：demo/)
   const { stdout } = run(project, 'demo'), [base, key] = stdout.trim().split('：')[1].split('/#')
   const stopped = await fetch(base + '/api/stop', { method: 'POST', headers: { Origin: base, 'X-Token': key } })
   assert.equal(stopped.status, 200)
@@ -384,4 +388,82 @@ test('改寫 dev.yaml 保留註解、分組與別名，背景可以拿掉', () =
   assert.equal(next.match(/長/g).length, 1)
   fs.writeFileSync(path.join(dir, 'cases/dev.yaml'), next)
   assert.deepEqual(suite.cases().map(({ question, source, group }) => [question, source, group]), [['是: 否 #1', '', 'a'], ['乙', '長', 'b'], ['丙', '長', 'b']])
+})
+
+const REPO = fileURLToPath(new URL('../../../..', import.meta.url)), SCORE_X = path.join(REPO, 'benchmarks/score-x')
+const hashes = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => { const name = path.join(entry.parentPath, entry.name); return [path.relative(dir, name), fs.readFileSync(name, 'base64')] }).sort()
+const copyScoreX = () => fs.cpSync(SCORE_X, path.join(root, 'benchmarks/score-x'), { recursive: true, filter: name => !name.endsWith('/runs') })
+
+test('score-x 轉換後逐字相同，不含驗證題，原始檔案不變', { skip: !fs.existsSync(SCORE_X) }, () => {
+  copyScoreX()
+  const before = hashes(path.join(root, 'benchmarks/score-x'))
+  assert.deepEqual(list(root), ['demo', 'score-x'])
+  assert.deepEqual(convert(root, 'score-x').added.sort(), ['C1', 'E1', 'P1', 'Q1'])
+  const review = new Suite(root, 'score-x-review'), json = name => JSON.parse(fs.readFileSync(path.join(SCORE_X, name), 'utf8')), records = json('cross-model/records.json')
+  assert.equal(review.cases().length, 4)
+  for (const item of review.cases()) {
+    const original = json(`plan/dev/${item.id}.json`)
+    assert.deepEqual([item.question, item.source, item.description], [original.question, original.text, original.category])
+    assert.deepEqual(review.answers(item).map(({ body }) => body.trimEnd()), [json(`first/dev/${item.id}-generate.json`), records[`luna-${item.id}-generate`], records[`flash-${item.id}-generate`]].map(({ body }) => body.trimEnd()))
+  }
+  assert.deepEqual([review.check().errors, review.check().total], [[], 12])
+  const hidden = json('plan/validation/V1.json'), all = JSON.stringify(hashes(path.join(root, 'benchmarks/score-x-review')).map(([, text]) => Buffer.from(text, 'base64').toString()))
+  assert.ok(!all.includes(hidden.question.slice(0, 40)) && !all.includes(hidden.text.slice(0, 20)))
+  assert.deepEqual(hashes(path.join(root, 'benchmarks/score-x')), before)
+})
+
+test('再次轉換只補新的，不覆寫已評內容，原始內容改過會提醒', () => {
+  const source = [{ id: 'A1', question: '甲', source: '共用\n背景', answers: ['一', '二'] }]
+  const adapters = [{ name: 'fake', detect: files => files.has('fake.json'), read: files => files.json('fake.json') }]
+  const put = () => { fs.mkdirSync(path.join(root, 'benchmarks/other'), { recursive: true }); fs.writeFileSync(path.join(root, 'benchmarks/other/fake.json'), JSON.stringify(source)) }
+  put()
+  convert(root, 'other', adapters)
+  const review = new Suite(root, 'other-review'), item = review.case('A1'), first = review.answers(item)[0]
+  review.save('A1', 1, { hash: first.hash, basis: item.basis, status: 'confirmed', score: 4, reason: '好', body: '我改過' })
+  assert.deepEqual(convert(root, 'other', adapters), { suite: 'other-review', added: [], changed: [] })
+  source[0].answers[0] = '原始改了'
+  source[0].answers.push('三')
+  source.push({ id: 'A2', question: '乙', source: '共用\n背景', answers: [] })
+  put()
+  assert.deepEqual(convert(root, 'other', adapters), { suite: 'other-review', added: ['A1', 'A2'], changed: ['A1'] })
+  assert.deepEqual(review.answers(item).map(({ body }) => body), ['我改過\n', '二\n', '三\n'])
+  assert.deepEqual(convert(root, 'other', adapters).changed, ['A1'])
+  assert.equal(review.read('cases/dev.yaml').match(/背景/g).length, 1)
+})
+
+test('看不懂的格式、讀不出來、同名題組：說明原因，不留半成品', () => {
+  const adapters = [{ name: 'bad', detect: files => files.has('bad'), read: files => files.text('../demo/cases/dev.yaml') }]
+  for (const name of ['none', 'broken', 'taken', 'taken-review']) fs.mkdirSync(path.join(root, 'benchmarks', name))
+  fs.writeFileSync(path.join(root, 'benchmarks/broken/bad'), '')
+  fs.writeFileSync(path.join(root, 'benchmarks/taken/ok'), '')
+  assert.throws(() => convert(root, 'none', adapters), /看不懂 benchmarks\/none/)
+  assert.throws(() => convert(root, 'broken', adapters), /讀不出來/)
+  assert.throws(() => convert(root, 'taken', [{ name: 'ok', detect: () => true, read: () => [{ id: 'A1', question: 'q', source: '', answers: ['x'] }] }]))
+  assert.throws(() => convert(root, 'broken', [{ name: 'ok', detect: () => true, read: () => [{ id: 'bad id', question: 'q', source: '', answers: ['x'] }] }]), /題號/)
+  assert.deepEqual(fs.readdirSync(path.join(root, 'benchmarks')).sort(), ['broken', 'demo', 'none', 'taken', 'taken-review'])
+  assert.ok(ADAPTERS.every(({ name, detect, read }) => name && detect && read))
+})
+
+test('草稿可以先存一半，定稿才要求分數和理由', () => {
+  fs.writeFileSync(file(), '---\nstatus: draft\n---\n答案\n')
+  assert.deepEqual([current().problems, suite.check().errors], [[], []])
+  const half = patch => input({ score: undefined, reason: '', body: '答案\n', ...patch })
+  suite.save('S01', 1, half())
+  assert.equal(fs.readFileSync(file(), 'utf8'), '---\nstatus: draft\n---\n答案\n')
+  assert.throws(() => suite.save('S01', 1, half({ status: 'confirmed' })), /還沒評分；理由不可空白/)
+  suite.save('S01', 1, half({ score: 3 }))
+  assert.throws(() => suite.save('S01', 1, half({ score: 3, status: 'confirmed' })), /理由不可空白/)
+  assert.equal(suite.save('S01', 1, half({ score: 3, reason: '好', status: 'confirmed' })).meta.status, 'confirmed')
+})
+
+test('依內容選擇顯示方式，任何一種都不輸出原始 HTML', () => {
+  const md = configure(new MarkdownIt({ html: false, linkify: false })), evil = '<img src=x onerror=alert(1)>'
+  const show = body => { const { name, html } = rendererFor(body); return [name, html(body, md)] }
+  const cases = { json: [JSON.stringify({ [evil]: [evil, null, 1, {}] }), '```json\n{"a": "' + evil + '"}\n```'], text: ['├─ ' + evil, evil], markdown: ['# 標題\n\n' + evil, '{ 不是 JSON\n\n- ' + evil, '```mermaid\n' + evil + '\n```', '- ![' + evil + '](x)'] }
+  for (const [name, bodies] of Object.entries(cases)) for (const body of bodies) {
+    const [kind, html] = show(body)
+    assert.equal(kind, name, body)
+    assert.doesNotMatch(html, /<img/)
+    assert.match(html, /&lt;img/)
+  }
 })

@@ -13,9 +13,29 @@ AI 起草答案和建議分數，使用者在本機網頁修改，定稿後隨 G
 
 檢查格式和定稿進度用 `scripts/open.sh <suite> --check`。
 
+## 支援新格式
+
+題組若不是 `cases/dev.yaml`，`open.sh <題組>` 會找符合的 adapter，把題目和答案轉到 `benchmarks/<題組>-review/` 再開啟。之後每次開啟只補新的題目和答案。沒有對應的分數就留空，網頁會顯示「還沒評分」。
+
+遇到新格式才新增一個 `adapters/<名稱>.mjs`，並列入 `adapters/index.mjs`：
+
+```js
+export const name = 'my-format'
+export const detect = files => files.has('questions.json')
+export const read = files => files.json('questions.json').map(({ no, ask, text, replies }) => ({
+  id: 'Q' + no, question: ask, source: text, answers: replies,   // 可另加 description、group
+}))
+```
+
+- 原始檔案只讀不寫。adapter 只拿得到 `has`、`list`、`text`、`json` 四個讀取功能。
+- 不讀保留題或驗證題。
+- 已轉入的題目和答案不覆寫，因為使用者可能已經評過。
+
+答案的顯示方式在 `ui/render.js`，由上往下找第一個符合的，目前有 JSON、純文字、Markdown 與 Mermaid。要新增就在清單加一項，輸出必須先跳脫。
+
 ## 建立題組
 
-題組放在專案的 `benchmarks/<suite>/`，只需要題目和答案兩種檔案。
+題組放在專案的 `benchmarks/<suite>/`，只需要題目和答案兩種檔案。`score` 和 `reason` 在草稿可以留空，定稿時才需要。
 
 ```yaml
 # cases/dev.yaml

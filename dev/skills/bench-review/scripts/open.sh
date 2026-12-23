@@ -5,17 +5,6 @@ suite=${1:-}
 mode=${2:-}
 here=$(cd -P -- "$(dirname -- "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "請在 Git 專案內執行。" >&2; exit 1; }
-if [ -z "$suite" ] || [ ! -f "$root/benchmarks/$suite/cases/dev.yaml" ]; then
-  if [ -n "$suite" ]; then echo "找不到題組：benchmarks/$suite/cases/dev.yaml" >&2; else echo "請指定題組。" >&2; fi
-  found=
-  for file in "$root"/benchmarks/*/cases/dev.yaml; do
-    [ -f "$file" ] || continue
-    file=${file%/cases/dev.yaml}; found="$found ${file##*/}"
-  done
-  echo "現有題組：${found:- 無}" >&2
-  exit 1
-fi
-
 usable() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||a===22&&b>=20?0:1)' 2>/dev/null; }
 node=
 for candidate in "$(command -v node || true)" "${NVM_DIR:-$HOME/.nvm}"/versions/node/v*/bin/node; do
@@ -25,6 +14,14 @@ if [ -z "$node" ]; then
   echo "找不到 Node.js 22.20 以上的版本。" >&2
   exit 1
 fi
+
+if [ -z "$suite" ]; then
+  found=$("$node" "$here/import.mjs" "$root")
+  echo "請指定題組。現有題組：${found:-無}" >&2
+  exit 1
+fi
+# 其他格式的題組會先轉換，之後開啟的是 <題組>-review。
+suite=$("$node" "$here/import.mjs" "$root" "$suite" "$mode") || { echo "現有題組：$("$node" "$here/import.mjs" "$root")" >&2; exit 1; }
 
 if [ "$mode" = --check ]; then
   exec "$node" "$here/server.mjs" "$root" "$suite" --check

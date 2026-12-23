@@ -65,7 +65,7 @@ export function updateAnswer(text, patch, body) {
 
 export const newAnswer = ({ body, score, reason }) => {
   const meta = { status: 'draft', score, ai_score: score, reason: String(reason).trim() }, text = String(body).replace(/\r\n?/g, '\n').replace(/\n*$/, '\n')
-  const wrong = problems(meta, text)
+  const wrong = problems({ ...meta, status: 'confirmed', basis: '-' }, text)
   if (wrong.length) throw new UserError('AI 的答案不能用：' + wrong.join('；'))
   return `---\n${YAML.stringify(meta, { lineWidth: 0 })}---\n${text}`
 }
@@ -102,12 +102,27 @@ export function problems(meta, body) {
   const out = []
   const score = value => Number.isInteger(value) && value >= 1 && value <= 4
   if (!STATUS.includes(meta.status)) out.push('status 須為 draft 或 confirmed')
-  if (!score(meta.score)) out.push('score 須為 1–4 的整數')
+  // 草稿可以還沒評分，定稿才要求分數和理由都有。
+  const final = meta.status === 'confirmed'
+  if (meta.score == null ? final : !score(meta.score)) out.push(meta.score == null ? '還沒評分' : 'score 須為 1–4 的整數')
   if (meta.reason != null && typeof meta.reason !== 'string') out.push('reason 須為文字，請在檔案中加上引號')
-  else if (!meta.reason?.trim()) out.push('理由不可空白')
+  else if (final && !meta.reason?.trim()) out.push('理由不可空白')
   if (!body.trim()) out.push('答案不可空白')
   if (meta.status === 'confirmed' && !meta.basis) out.push('定稿缺少 basis')
   return out
+}
+
+// 逐層拒絕符號連結，避免讀寫到題組以外。
+export function within(root, suite, relative) {
+  let current = root
+  for (const part of ['benchmarks', suite, ...relative.split('/')]) {
+    if (part === '..') throw new UserError('路徑不正確', 403)
+    current = path.join(current, part)
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false })
+    if (!stat) throw new UserError('找不到 ' + relative, 404)
+    if (stat.isSymbolicLink()) throw new UserError('拒絕符號連結：' + relative, 403)
+  }
+  return current
 }
 
 export class Suite {
@@ -119,17 +134,7 @@ export class Suite {
     this.inside('cases/dev.yaml')
   }
 
-  // 逐層拒絕符號連結，避免讀寫到 suite 以外。
-  inside(relative) {
-    let current = this.root
-    for (const part of ['benchmarks', this.name, ...relative.split('/')]) {
-      current = path.join(current, part)
-      const stat = fs.lstatSync(current, { throwIfNoEntry: false })
-      if (!stat) throw new UserError('找不到 ' + relative, 404)
-      if (stat.isSymbolicLink()) throw new UserError('拒絕符號連結：' + relative, 403)
-    }
-    return current
-  }
+  inside(relative) { return within(this.root, this.name, relative) }
 
   read(relative) {
     const fd = fs.openSync(this.inside(relative), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW)
@@ -195,7 +200,7 @@ export class Suite {
 
     const { body } = input
     // 理由沒動過就保留原文，包括前後空白。
-    const reason = input.reason === now.meta.reason ? input.reason : input.reason.trim()
+    const reason = input.reason === (now.meta.reason ?? '') ? now.meta.reason : input.reason.trim()
     const patch = { status: input.status, score: input.score, reason, basis: input.status === 'confirmed' ? item.basis : undefined }
     const wrong = problems({ ...now.meta, ...patch }, body)
     if (wrong.length) throw new UserError(wrong.join('；'), 422)
@@ -241,7 +246,7 @@ export class Suite {
         report.total++
         for (const problem of answer.problems) report.errors.push(`${label}：${problem}`)
         if (answer.meta.status === 'confirmed') report.confirmed++
-        else report.notes.push(`${label}：尚未定稿`)
+        else report.notes.push(`${label}：${answer.meta.score == null ? '還沒評分' : '尚未定稿'}`)
         if (answer.stale) report.notes.push(`${label}：定稿後題目或背景有變，需複查`)
       }
     }
