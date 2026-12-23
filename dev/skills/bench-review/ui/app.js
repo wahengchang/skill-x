@@ -187,7 +187,7 @@ function action(n) {
   const { meta, stale } = saved(n)
   const button = (text, className, status) => el('button', { type: 'button', className: 'go ' + className, disabled: !status, onclick: () => save(n, status) }, text)
   if (store.edits.has(key(n))) return button('Save', 'save', 'draft')
-  if (stale) return Object.assign(button('Approve again', 'stale', 'confirmed'), { title: 'The question or context changed after approval. Please review again.' })
+  if (stale) return Object.assign(button('Approve again', 'stale', 'confirmed'), { title: 'The question, rules or answer changed, or the approval record is missing. Please review again.' })
   if (meta.status !== 'confirmed') return button('Approve', '', 'confirmed')
   const undo = button('', 'done', 'draft')
   undo.title = 'Back to draft'

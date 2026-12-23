@@ -1,6 +1,6 @@
 // 編輯狀態：未保存的修改、保存順序、衝突與暫存。不碰畫面，因此可以直接測試。
 export const fields = ({ body, meta }) => ({ body, score: meta.score, reason: meta.reason ?? '' })
-const equal = (a, b) => ['body', 'score', 'reason'].every(name => a[name] === b[name])
+const equal = (a, b) => ['body', 'score', 'reason'].every(name => (a[name] ?? null) === (b[name] ?? null))
 // 服務保存時會統一換行、補上結尾換行並去掉理由前後的空白。
 const written = value => ({ ...value, body: value.body.replace(/\r\n?/g, '\n').replace(/\n*$/, '\n'), reason: value.reason.trim() })
 const summary = ({ n, meta, stale, problems }) => ({ n, status: meta.status, stale, wrong: problems.length > 0 })
@@ -136,11 +136,11 @@ export class Store {
       return 'saved'
     }
     try {
-      return done(await this.call('PUT', '/api/answer', { id, n, hash: edit?.base ?? this.saved(n).hash, status, basis, ...input }))
+      return done(await this.call('PUT', '/api/answer', { id, n, hash: edit?.base ?? this.saved(n).hash, status, basis, rules: this.current.rules, ...input }))
     } catch (error) {
       const now = error.data?.current
       // 上次其實已寫入、只是沒收到回應時，檔案會與這次要存的相同。
-      if (now && !now.broken && now.meta.status === status && (status !== 'confirmed' || now.meta.basis === basis) && equal(written(input), written(fields(now)))) return done(now)
+      if (now && !now.broken && now.meta.status === status && (status !== 'confirmed' || (!now.stale && now.meta.basis === basis)) && equal(written(input), written(fields(now)))) return done(now)
       if (now) this.conflicts.set(name, now)
       else this.notes.set(name, error.message)
       if (!(error.status < 500)) { this.#unsure.add(name); this.#epoch++ } // 先前的讀取也不可信

@@ -1,33 +1,37 @@
+import {randomUUID} from 'node:crypto'
+import {managedInputs,managedRun,planTicket,planReview} from './management.mjs'
 import {execFileSync, spawn} from 'node:child_process'
-import {existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, readFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync, readFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {homedir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {plan, controls, item, hash, lock, packet, controlDesign, contrastPackets, flags, checkRecord} from './packets.mjs'
 
-lock()
-const root = fileURLToPath(new URL('.',import.meta.url))
-const out = resolve(process.argv[2] || join(root,'runs',new Date().toISOString().replaceAll(':','-')))
-const contrast = ['--contrast','--aligned'].includes(process.argv[3])
-const prior = !contrast && process.argv[3] && resolve(process.argv[3])
-const settings = prior && JSON.parse(readFileSync(join(prior,'config.json'),'utf8'))
-const auth = join(process.env.CODEX_HOME || join(homedir(),'.codex'),'auth.json')
-assert(existsSync(auth),'需先登入 Codex CLI')
-const version = execFileSync('codex',['--version'],{encoding:'utf8'}).trim()
-const skill = {entry:readFileSync(join(root,'../../skills/score-x/SKILL.md'),'utf8'),
-  grading:readFileSync(join(root,'../../skills/score-x/references/grading.md'),'utf8')}
-if(settings) {
-  assert.equal(settings.version,version)
-  assert.equal(settings.node,process.version)
-  assert.deepEqual(settings.flags,flags)
+// 校準只共用啟動設定和每次獨立的 CLI，不進入正式評測流程。
+export function startRun(out,prior) {
+  const settings = prior && JSON.parse(readFileSync(join(prior,'config.json'),'utf8'))
+  if (prior) {
+    assert(!existsSync(join(prior,'management.json')),'管理題組請使用 --suite 和全新輸出目錄')
+    assert(!existsSync(join(prior,'calibration.json')),'校準紀錄不可接續正式評測')
+  }
+  const auth = join(process.env.CODEX_HOME || join(homedir(),'.codex'),'auth.json')
+  assert(existsSync(auth),'需先登入 Codex CLI')
+  const version = execFileSync('codex',['--version'],{encoding:'utf8'}).trim()
+  if(settings) {
+    assert.equal(settings.version,version)
+    assert.equal(settings.node,process.version)
+    assert.deepEqual(settings.flags,flags)
+  }
+  mkdirSync(resolve(out,'..'),{recursive:true})
+  mkdirSync(out,{mode:0o700})
+  console.log(out)
+  const config={...(settings || {version,node:process.version,flags,started:new Date().toISOString()}),runId:randomUUID()}
+  writeFileSync(join(out,'config.json'),JSON.stringify(config,null,2)+'\n',{flag:'wx',mode:0o600})
+  return {config,call:invoke.bind(null,{out,prior,settings,auth})}
 }
-mkdirSync(resolve(out,'..'),{recursive:true})
-mkdirSync(out,{mode:0o700})
-console.log(out)
-writeFileSync(join(out,'config.json'),JSON.stringify(settings || {version,node:process.version,flags,started:new Date()},null,2)+'\n')
 
-async function call(folder, label, task, prompt) {
+async function invoke({out,prior,settings,auth},folder, label, task, prompt) {
   const model = task==='generate' ? plan.generator : plan.judge
   const split=folder===join(out,'dev')?'dev':'validation'
   const old=prior && join(prior,split,label+'.json')
@@ -91,19 +95,50 @@ async function batch(tasks) {
   for (const result of results) if(result.status==='rejected') throw result.reason
 }
 
-if(contrast) {
-  const tasks=contrastPackets().filter(([label])=>process.argv[3]==='--contrast'||label==='aligned-E1')
-  await batch(tasks.map(([label,task,prompt])=>()=>call(out,label,task,prompt)))
-} else for (const [split,ids] of [['dev',plan.cases],['validation',plan.validation]]) {
-  const folder=join(out,split)
-  mkdirSync(folder)
-  const designs = {}
-  await batch(ids.map(id=>async()=>{
-    designs[id]=await call(folder,id+'-generate','generate',packet('generate',item(id),null,skill))
-  }))
-  const tasks = ids.flatMap(id=>(id==='P1'?['audit','ab','ba']:['audit','apply','ab','ba']).map(task=>
-    ()=>call(folder,id+'-'+task,task,packet(task,item(id),designs[id]))))
-  if(split==='dev') for(const control of controls) tasks.push(()=>
-    call(folder,'control-'+control[1],'audit',packet('audit',item(control[0]),controlDesign(control))))
-  await batch(tasks)
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  assert(!process.argv[2]?.startsWith('--'),'live.mjs <新輸出目錄> [--suite score-x-topics [題號]]')
+  const managed=process.argv[3]==='--suite'
+  if (managed) assert(process.argv.length===5 || process.argv.length===6,'live.mjs <out> --suite score-x-topics [W1]')
+  const inputs=managed ? managedInputs(process.argv[4],process.argv[5]) : null
+  if (!managed) lock()
+  const root = fileURLToPath(new URL('.',import.meta.url))
+  const out = resolve(process.argv[2] || join(root,'runs',new Date().toISOString().replaceAll(':','-')))
+  const contrast = ['--contrast','--aligned'].includes(process.argv[3])
+  if (!managed && !contrast) assert(!process.argv[3]?.startsWith('--'),'不支援的參數')
+  const prior = !managed && !contrast && process.argv[3] && resolve(process.argv[3])
+  const skill = {entry:readFileSync(join(root,'../../skills/score-x/SKILL.md'),'utf8'),
+    grading:readFileSync(join(root,'../../skills/score-x/references/grading.md'),'utf8')}
+  const {config:{runId},call}=startRun(out,prior)
+
+  if(managed) {
+    mkdirSync(join(out,'dev'))
+    await managedRun(out,inputs,call)
+  } else if(contrast) {
+    const tasks=contrastPackets().filter(([label])=>process.argv[3]==='--contrast'||label==='aligned-E1')
+    await batch(tasks.map(([label,task,prompt])=>()=>call(out,label,task,prompt)))
+  } else for (const [split,ids] of [['dev',plan.cases],['validation',plan.validation]]) {
+    const folder=join(out,split)
+    mkdirSync(folder)
+    const tickets=new Map(ids.map(id=>[id,planTicket(item(id))]))
+    const designs = {}
+    await batch(ids.map(id=>async()=>{
+      designs[id]=await call(folder,id+'-generate','generate',packet('generate',item(id),null,skill))
+    }))
+    const tasks = ids.flatMap(id=>(id==='P1'?['audit','ab','ba']:['audit','apply','ab','ba']).map(task=>
+      async()=>{
+        const raw=await call(folder,id+'-'+task,task,packet(task,item(id),designs[id]))
+        if(task==='audit'){
+          lock()
+          assert.equal(JSON.parse(readFileSync(join(out,'config.json'),'utf8')).runId,runId,'runId 已變更')
+          assert.equal(JSON.parse(readFileSync(join(folder,id+'-audit.json'),'utf8')).body,raw,'評閱原文已變更')
+          const saved=JSON.parse(readFileSync(join(folder,id+'-generate.json'),'utf8'))
+          assert.equal(saved.body,designs[id],id+' 評閱期間原答有變')
+          const review=planReview(tickets.get(id),planTicket(item(id)),runId,designs[id],raw)
+          writeFileSync(join(folder,id+'-review.json'),JSON.stringify(review,null,2)+'\n',{flag:'wx',mode:0o600})
+        }
+      }))
+    if(split==='dev') for(const control of controls) tasks.push(()=>
+      call(folder,'control-'+control[1],'audit',packet('audit',item(control[0]),controlDesign(control))))
+    await batch(tasks)
+  }
 }

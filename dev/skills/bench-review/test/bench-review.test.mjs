@@ -247,7 +247,7 @@ test('只有題目和答案也能開啟與定稿，不認得的欄位與寫錯�
   const { status, text: reply } = await send('GET', '/api/case?id=S01'), item = JSON.parse(reply)
   assert.deepEqual([status, item.source, item.description, item.answers[0].problems], [200, '', '', []])
   suite.save('S01', 1, input({ score: 3, reason: '好', body: '答案\n', status: 'confirmed' }))
-  assert.equal(fs.readFileSync(file(), 'utf8'), text.replace('draft', 'confirmed').replace('舊欄位', `舊欄位\nbasis: ${suite.case('S01').basis}`))
+  assert.equal(fs.readFileSync(file(), 'utf8'), text.replace('draft', 'confirmed').replace('舊欄位', `舊欄位\nbasis: ${suite.case('S01').basis}\napproval_hash: ${current().meta.approval_hash}`))
 })
 
 test('open.sh：路徑含空格可以啟動，錯誤時立刻說明原因', async () => {
@@ -268,6 +268,30 @@ test('open.sh：路徑含空格可以啟動，錯誤時立刻說明原因', asyn
   assert.equal(failed.status, 1)
   assert.match(failed.stderr, /dev\.yaml 不是題目清單/)
   assert.ok(Date.now() - began < 5000)
+})
+
+test('open.sh --ready 可單獨預檢一題，其他題的草稿不擋單題，也不放行整組', () => {
+  assert.equal(spawnSync('git', ['init', '-q', root]).status, 0)
+  const script = fileURLToPath(new URL('../scripts/open.sh', import.meta.url))
+  const run = (...args) => spawnSync('/bin/sh', [script, 'demo', '--ready', ...args], {
+    cwd: root, encoding: 'utf8', timeout: 15000, env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: root },
+  })
+  fs.writeFileSync(path.join(dir, 'rubric.md'), '測試用判準')
+  suite.save('S01', 1, input({ status: 'confirmed', rules: suite.case('S01').rules }))
+  fs.mkdirSync(path.join(dir, 'answers/S02'))
+  fs.writeFileSync(path.join(dir, 'answers/S02/1.md'), formatAnswer(DRAFT, BODY))
+  const saved = fs.readFileSync(file(), 'utf8')
+  const one = run('S01')
+  assert.equal(one.status, 0, one.stderr)
+  assert.deepEqual(JSON.parse(one.stdout), suite.ready({ caseId: 'S01' }))
+  for (const [args, error] of [[[], /S02.*有效定稿/], [['S02'], /S02.*有效定稿/],
+    [['X99'], /沒有這一題/], [[''], /用法/], [['S01', 'S02'], /用法/]]) {
+    const result = run(...args)
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, error)
+    assert.equal(result.stdout, '')
+  }
+  assert.equal(fs.readFileSync(file(), 'utf8'), saved)
 })
 
 test('安裝腳本：可重複執行，不覆蓋不同的副本或別的同名 skill', () => {
@@ -390,12 +414,27 @@ test('改寫 dev.yaml 保留註解、分組與別名，背景可以拿掉', () =
   assert.deepEqual(suite.cases().map(({ question, source, group }) => [question, source, group]), [['是: 否 #1', '', 'a'], ['乙', '長', 'b'], ['丙', '長', 'b']])
 })
 
-const REPO = fileURLToPath(new URL('../../../..', import.meta.url)), SCORE_X = path.join(REPO, 'benchmarks/score-x')
+// 僅使用合成資料，確保轉換不需開啟任何真實驗證集。
 const hashes = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => { const name = path.join(entry.parentPath, entry.name); return [path.relative(dir, name), fs.readFileSync(name, 'base64')] }).sort()
-const copyScoreX = () => fs.cpSync(SCORE_X, path.join(root, 'benchmarks/score-x'), { recursive: true, filter: name => !name.endsWith('/runs') })
+const copyScoreX = () => {
+  const dir = path.join(root, 'benchmarks/score-x')
+  const put = (name, value) => {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
+    fs.writeFileSync(path.join(dir, name), JSON.stringify(value))
+  }
+  const records = { 'luna-V1-generate': { body: 'HIDDEN_RECORD' } }
+  for (const id of ['C1', 'E1', 'P1', 'Q1']) {
+    put(`plan/dev/${id}.json`, { local_id: id, category: '類別', question: '問題 ' + id, text: '素材 ' + id })
+    put(`first/dev/${id}-generate.json`, { body: '初稿 ' + id })
+    for (const key of ['luna', 'flash']) records[`${key}-${id}-generate`] = { body: key + id }
+  }
+  put('plan/validation/V1.json', { question: 'HIDDEN_QUESTION', text: 'HIDDEN_SOURCE' })
+  put('cross-model/records.json', records)
+  return dir
+}
 
-test('score-x 轉換後逐字相同，不含驗證題，原始檔案不變', { skip: !fs.existsSync(SCORE_X) }, () => {
-  copyScoreX()
+test('score-x 轉換後逐字相同，不含驗證題，原始檔案不變', () => {
+  const SCORE_X = copyScoreX()
   const before = hashes(path.join(root, 'benchmarks/score-x'))
   assert.deepEqual(list(root), ['demo', 'score-x'])
   assert.deepEqual(convert(root, 'score-x').added.sort(), ['C1', 'E1', 'P1', 'Q1'])
@@ -408,7 +447,7 @@ test('score-x 轉換後逐字相同，不含驗證題，原始檔案不變', { s
   }
   assert.deepEqual([review.check().errors, review.check().total], [[], 12])
   const hidden = json('plan/validation/V1.json'), all = JSON.stringify(hashes(path.join(root, 'benchmarks/score-x-review')).map(([, text]) => Buffer.from(text, 'base64').toString()))
-  assert.ok(!all.includes(hidden.question.slice(0, 40)) && !all.includes(hidden.text.slice(0, 20)))
+  assert.ok(!all.includes('HIDDEN_RECORD') && !all.includes(hidden.question.slice(0, 40)) && !all.includes(hidden.text.slice(0, 20)))
   assert.deepEqual(hashes(path.join(root, 'benchmarks/score-x')), before)
 })
 
@@ -419,7 +458,7 @@ test('再次轉換只補新的，不覆寫已評內容，原始內容改過會�
   put()
   convert(root, 'other', adapters)
   const review = new Suite(root, 'other-review'), item = review.case('A1'), first = review.answers(item)[0]
-  review.save('A1', 1, { hash: first.hash, basis: item.basis, status: 'confirmed', score: 4, reason: '好', body: '我改過' })
+  review.save('A1', 1, { hash: first.hash, basis: item.basis, rules: item.rules, status: 'confirmed', score: 4, reason: '好', body: '我改過' })
   assert.deepEqual(convert(root, 'other', adapters), { suite: 'other-review', added: [], changed: [] })
   source[0].answers[0] = '原始改了'
   source[0].answers.push('三')

@@ -5,7 +5,7 @@ import * as fs from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { promptOf, tidy } from '../ui/prompt.js'
-import { PER_CASE, UserError, newAnswer, replaceInputs } from './suite.mjs'
+import { eligible, PER_CASE, UserError, newAnswer, replaceInputs } from './suite.mjs'
 
 const WORKERS = 3
 const TIMEOUT = 10 * 60 * 1000
@@ -84,7 +84,7 @@ export class Rewriter {
   examples(item) {
     const near = other => other.id === item.id ? 0 : other.group === item.group ? 1 : 2
     return this.suite.cases().sort((a, b) => near(a) - near(b)).flatMap(other => this.suite.answers(other)
-      .filter(({ meta, problems, stale }) => meta.status === 'confirmed' && !problems.length && !stale)
+      .filter(eligible)
       .map(({ meta, body }) => ({ question: other.question, answer: body, score: meta.score, reason: meta.reason }))).slice(0, 4)
   }
 
@@ -111,6 +111,7 @@ export class Rewriter {
     }))
 
     const stop = new AbortController(), job = { state: 'running', ids, done: 0, began: Date.now(), stop }
+    job.rules = item.rules
     this.job = job
     job.finished = this.#run(job, before, dev, counts, asks).then(() => { job.state = 'done' }, error => {
       stop.abort()
@@ -137,6 +138,7 @@ export class Rewriter {
       }
     }))
     if (job.stop.signal.aborted) throw new UserError('Cancelled')
+    if (this.suite.rules() !== job.rules) throw new UserError('重寫期間評分規則有變，未套用')
     this.#replace(job.ids, before, after)
   }
 

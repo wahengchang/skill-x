@@ -1,8 +1,12 @@
 #!/bin/sh
-# 用法：open.sh <suite> [--check]
+# 用法：open.sh <suite> [--check|--ready [題號]]
 set -eu
 suite=${1:-}
 mode=${2:-}
+if [ "$#" -gt 3 ] || { [ "$#" -eq 3 ] && [ "$mode" != --ready ]; }; then
+  echo "用法：open.sh <suite> [--check|--ready [題號]]" >&2
+  exit 1
+fi
 here=$(cd -P -- "$(dirname -- "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "請在 Git 專案內執行。" >&2; exit 1; }
 usable() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||a===22&&b>=20?0:1)' 2>/dev/null; }
@@ -23,8 +27,9 @@ fi
 # 其他格式的題組會先轉換，之後開啟的是 <題組>-review。
 suite=$("$node" "$here/import.mjs" "$root" "$suite" "$mode") || { echo "現有題組：$("$node" "$here/import.mjs" "$root")" >&2; exit 1; }
 
-if [ "$mode" = --check ]; then
-  exec "$node" "$here/server.mjs" "$root" "$suite" --check
+if [ "$mode" = --check ] || [ "$mode" = --ready ]; then
+  shift 2
+  exec "$node" "$here/server.mjs" "$root" "$suite" "$mode" "$@"
 fi
 
 # 狀態檔放在 git 目錄內，不會被提交，每個 worktree 各一份。
@@ -33,7 +38,19 @@ log="$state.log"
 alive() {
   [ -f "$state" ] || return 1
   base=$(sed -n 1p "$state"); token=$(sed -n 2p "$state")
-  curl -fsS -m 3 -o /dev/null -X POST -H "Origin: $base" -H "X-Token: $token" "$base/api/ping" 2>/dev/null
+  ping=$(curl -fsS -m 3 -X POST -H "Origin: $base" -H "X-Token: $token" "$base/api/ping" 2>/dev/null) || return 1
+  version=$("$node" "$here/server.mjs" "$root" "$suite" --version) || exit 1
+  case "$ping" in
+    *"\"version\":\"$version\""*) return 0 ;;
+    *) curl -fsS -m 3 -o /dev/null -X POST -H "Origin: $base" -H "X-Token: $token" "$base/api/stop" || exit 1
+       tries=0
+       while [ -f "$state" ]; do
+         tries=$((tries + 1))
+         if [ "$tries" -gt 40 ]; then echo "舊服務尚未停止" >&2; exit 1; fi
+         sleep 0.1
+       done
+       return 1 ;;
+  esac
 }
 if ! alive; then
   nohup "$node" "$here/server.mjs" "$root" "$suite" --serve "$state" >"$log" 2>&1 </dev/null &

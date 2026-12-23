@@ -39,9 +39,16 @@ export function contrastPackets() {
 }
 export const item = id => json('plan/' + (plan.validation.includes(id) ? 'validation/' : 'dev/') + id + '.json')
 
-export function lock() {
+export function lockProtocol() {
   const list = read('freeze.sha256')
   assert.equal(hash(list), '1a210b35f77cc4cee4f12b0488bde568ae247bfcd4c0c51a342e5c205cd17d0d')
+  const protocol=read('plan/protocol.json')
+  assert(list.split('\n').includes(hash(protocol)+'  plan/protocol.json'),'protocol version')
+  assert.deepEqual(JSON.parse(protocol),plan)
+  return list
+}
+export function lock() {
+  const list=lockProtocol()
   for (const row of list.trim().split('\n')) {
     const [digest,file] = row.split('  ')
     assert.equal(hash(read(file)), digest, file)

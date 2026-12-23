@@ -1,14 +1,21 @@
+import {managedInputs,managedRun,planTicket,planReview} from './management.mjs'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {plan, all, item, lock, hash, read, controls, controlDesign, sections, packet,
   checkConfig, checkRecord, contrastPackets, json} from './packets.mjs'
 import {classify, parse, compare, audit, execute} from './evaluate.mjs'
 
-lock()
 const root=fileURLToPath(new URL('.',import.meta.url))
 const folder=process.argv[2] ? resolve(process.argv[2]) : join(root,'first')
+if (existsSync(join(folder,'management.json'))) {
+  const {name,caseId}=JSON.parse(readFileSync(join(folder,'management.json'),'utf8'))
+  const reviews=await managedRun(folder,managedInputs(name,caseId??undefined))
+  console.log(JSON.stringify({verified:reviews.map(r=>r.id)},null,2))
+  process.exit(0)
+}
+lock()
 const get=name=>JSON.parse(readFileSync(join(folder,name+'.json'),'utf8'))
 const config=get('config')
 checkConfig(config)
@@ -41,7 +48,12 @@ for(const id of all) {
   const design=evidence(c,'generate')
   const {rule}=sections(id,design)
   const result=task=>evidence(c,task,design)
-  const quality=audit(result('audit'),design)
+  const rawAudit=result('audit')
+  const quality=audit(rawAudit,design)
+  if(Object.hasOwn(config,'runId') || existsSync(join(folder,split(c),id+'-review.json'))){
+    const ticket=planTicket(c)
+    assert.deepEqual(get(split(c)+'/'+id+'-review'),planReview(ticket,ticket,config.runId,design,rawAudit))
+  }
   const program=id==='P1'?execute(rule):null
   const results=program?.results ?? parse(result('apply'))
   const judgments=classify(c,results)

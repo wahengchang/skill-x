@@ -42,6 +42,14 @@ beforeEach(() => {
   disk = Object.fromEntries(['S01', 'S02', 'S03'].map(id => [id, [1, 2, 3].map(() => ({ body: 'A', status: 'draft', score: 3, reason: 'r', hash: 'h' }))]))
 })
 
+test('舊暫存缺 score 與未評 null 等價，不留下假修改', async () => {
+  disk.S01[0].score = null
+  memory['edit/demo/S01/1'] = JSON.stringify({ value: { body: 'A', reason: 'r' }, base: 'h' })
+  const store = await page()
+  assert.equal(store.edits.size, 0)
+  assert.deepEqual(memory, {})
+})
+
 test('一個分頁保存或放棄，不會刪掉另一個分頁的暫存', async () => {
   const one = await page(), two = await page()
   one.change(1, { body: 'B' }); two.change(1, { body: 'C' })

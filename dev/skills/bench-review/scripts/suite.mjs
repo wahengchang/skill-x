@@ -64,7 +64,8 @@ export function updateAnswer(text, patch, body) {
 }
 
 export const newAnswer = ({ body, score, reason }) => {
-  const meta = { status: 'draft', score, ai_score: score, reason: String(reason).trim() }, text = String(body).replace(/\r\n?/g, '\n').replace(/\n*$/, '\n')
+  if (typeof body !== 'string' || typeof reason !== 'string') throw new UserError('AI returned an unusable answer: body and reason must be text')
+  const meta = { status: 'draft', score, ai_score: score, reason: reason.trim() }, text = body.replace(/\r\n?/g, '\n').replace(/\n*$/, '\n')
   const wrong = problems({ ...meta, status: 'confirmed', basis: '-' }, text)
   if (wrong.length) throw new UserError('AI returned an unusable answer: ' + wrong.join('; '))
   return `---\n${YAML.stringify(meta, { lineWidth: 0 })}---\n${text}`
@@ -125,6 +126,12 @@ export function within(root, suite, relative) {
   return current
 }
 
+export const eligible = answer => answer.meta.status === 'confirmed' && !answer.stale && !answer.problems.length
+const lf = text => text.replace(/\r\n?/g, '\n')
+const approval = (suite, item, n, meta, body) => sha(JSON.stringify([
+  suite, item.id, n, item.basis, item.rules, lf(body), meta.score, meta.ai_score ?? null, lf(meta.reason ?? ''),
+]))
+
 export class Suite {
   constructor(root, name) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new UserError('suite 名稱不正確')
@@ -141,22 +148,46 @@ export class Suite {
     try { return fs.readFileSync(fd, 'utf8') } finally { fs.closeSync(fd) }
   }
 
+  optional(relative) {
+    try { return this.read(relative) } catch (error) { if (error.code === 404) return null; throw error }
+  }
+
+  rules() {
+    const files = ['README.md', 'rubric.md'].map(name => this.optional(name))
+    return files.every(text => text === null) ? null : sha(JSON.stringify(files.map(text => text === null ? null : lf(text))))
+  }
+
   // 只有 dev.yaml 列出的題目可見。
-  cases() {
-    const list = YAML.parse(this.read('cases/dev.yaml'))
+  cases(text = this.read('cases/dev.yaml'), { allowBlank = false } = {}) {
+    if (this.name.endsWith('-review')) {
+      const record = this.optional('source.json')
+      if (record !== null) {
+        let data
+        try { data = JSON.parse(record) } catch { throw new UserError('source.json：匯入紀錄格式錯誤') }
+        if (data?.pending) throw new UserError('source.json：匯入尚未完成，請重新開啟原題組續作')
+      }
+    }
+    let list
+    try { list = YAML.parse(text) } catch (error) { throw new UserError('cases/dev.yaml：' + error.message) }
+    const rules = this.rules()
     if (!Array.isArray(list)) throw new UserError('dev.yaml 不是題目清單')
+    if (list.some(item => !item?.vars)) throw new UserError('cases/dev.yaml 缺少 vars.id 或 vars.question')
     // group 可省略。要用就每題都寫，網頁才能依分組切換。
     const grouped = list.filter(item => item?.group !== undefined).length
     if (grouped && (grouped !== list.length || !list.every(({ group }) => typeof group === 'string' && /^[a-z0-9-]{1,20}$/.test(group)))) throw new UserError('dev.yaml 的 group 須每題都有，且只用小寫英文、數字或連字號')
     const seen = new Set()
     return list.map(({ description, group, vars }) => {
       const id = vars?.id
-      if (!/^[A-Z][0-9]+$/.test(id)) throw new UserError('dev.yaml 有不正確的題號')
+      if (typeof id !== 'string' || !/^[A-Z][0-9]+$/.test(id)) throw new UserError('dev.yaml 有不正確的題號')
       if (seen.has(id)) throw new UserError(`dev.yaml 的題號重複：${id}`)
       seen.add(id)
-      const question = String(vars.question ?? ''), source = String(vars.source ?? '')
+      for (const field of ['question', 'source']) {
+        if (Object.hasOwn(vars, field) && typeof vars[field] !== 'string') throw new UserError(`cases/dev.yaml ${id} vars.${field} 須為文字`)
+      }
+      const { question = '', source = '' } = vars
+      if (!allowBlank && !question.trim()) throw new UserError(`cases/dev.yaml ${id} vars.question 題目空白`, 422)
       return {
-        id, description: String(description ?? ''), group, question, source,
+        id, rules, description: String(description ?? ''), group, question, source,
         basis: sha(JSON.stringify([question, source])).slice(0, 12),
       }
     })
@@ -179,7 +210,10 @@ export class Suite {
     const base = { n, hash: sha(text) }
     try {
       const { meta, body } = parseAnswer(text)
-      return { ...base, meta, body, problems: problems(meta, body), stale: meta.status === 'confirmed' && meta.basis !== item.basis, ...(unfixable(meta) && { broken: true }) }
+      const errors = problems(meta, body)
+      const stale = meta.status === 'confirmed' && (meta.basis !== item.basis || !!errors.length ||
+        meta.approval_hash !== approval(this.name, item, n, meta, body))
+      return { ...base, meta, body, problems: errors, stale, ...(unfixable(meta) && { broken: true }) }
     } catch (error) {
       return { ...base, meta: {}, body: text, problems: [error.message], stale: false, broken: true }
     }
@@ -195,18 +229,29 @@ export class Suite {
     if (now.broken) throw new UserError('The file is invalid. Fix the file directly first', 409)
     if (now.hash !== input.hash) throw new UserError('The file changed while you were editing. Not saved', 409, { current: now })
 
-    if (input.status === 'confirmed' && input.basis !== item.basis) throw new UserError('題目或背景剛更新過。請看過上方的新內容，再定稿一次。', 409, { basis: true })
+    const final = input.status === 'confirmed'
+    const verifyBasis = current => {
+      if (final && (input.basis !== current.basis || (input.rules ?? null) !== current.rules))
+        throw new UserError(`定稿 ${id}：題目或背景 cases/dev.yaml 或 README.md、rubric.md 已更新，請重新檢視`, 409, { basis: true })
+    }
+    verifyBasis(item)
     if (typeof input.reason !== 'string' || typeof input.body !== 'string') throw new UserError('Reason and answer must be text', 422)
 
     const { body } = input
     // 理由沒動過就保留原文，包括前後空白。
     const reason = input.reason === (now.meta.reason ?? '') ? now.meta.reason : input.reason.trim()
-    const patch = { status: input.status, score: input.score, reason, basis: input.status === 'confirmed' ? item.basis : undefined }
+    const score = input.score ?? (Object.hasOwn(now.meta, 'score') ? null : undefined)
+    const patch = { status: input.status, score, reason, basis: final ? item.basis : undefined, approval_hash: undefined }
     const wrong = problems({ ...now.meta, ...patch }, body)
-    if (wrong.length) throw new UserError(wrong.join('；'), 422)
+    if (wrong.length) throw new UserError(`保存 answers/${id}/${n}.md：` + wrong.join('；'), 422)
 
-    const next = updateAnswer(text, patch, body)
+    let next = updateAnswer(text, patch, body)
+    if (final) {
+      const saved = parseAnswer(next)
+      next = updateAnswer(next, { approval_hash: approval(this.name, item, n, saved.meta, saved.body) }, saved.body)
+    }
     this.write(`answers/${id}/${n}.md`, next, () => {
+      verifyBasis(this.case(id))
       if (this.answer(item, n).hash !== input.hash) throw new UserError('The file changed while you were editing. Not saved', 409, { current: this.answer(item, n) })
     })
     return this.answer(item, n)
@@ -235,19 +280,44 @@ export class Suite {
     }
   }
 
+  // 只有明確選擇評測模式才需要判準檔。一般編輯仍可處理未定稿題組。
+  ready({ scale = [1, 2, 3, 4], minReferences = 1, caseId } = {}) {
+    if (!Array.isArray(scale) || !scale.length || !scale.every(Number.isFinite) || new Set(scale).size !== scale.length ||
+        !Number.isSafeInteger(minReferences) || minReferences < 0) throw new UserError('評測：scale 或 minReferences 無效')
+    const rubric = this.optional('rubric.md')
+    if (!rubric?.trim()) throw new UserError('評測：缺少非空白的 rubric.md')
+    const items = caseId === undefined ? this.cases() : [this.case(caseId)]
+    if (!items.length) throw new UserError('評測：cases/dev.yaml 沒有題目')
+    return items.map(item => {
+      const { id, basis, rules } = item
+      const references = []
+      for (const a of this.answers(item)) {
+        if (a.problems.length || a.stale) throw new UserError(`評測 answers/${id}/${a.n}.md：` +
+          (a.problems.join('；') || 'basis 或 approval_hash 已失效，需複查'))
+        if (eligible(a)) references.push({ n: a.n, approval: a.meta.approval_hash })
+      }
+      if (references.length < minReferences) throw new UserError(`評測 answers/${id}：有效定稿 ${references.length}，至少需要 ${minReferences} 份`)
+      const version = sha(JSON.stringify([this.name, id, basis, rules, scale, minReferences, references]))
+      return { suite: this.name, id, basis, rules, scale: [...scale], references, version }
+    })
+  }
+
   check() {
     const report = { errors: [], notes: [], total: 0, confirmed: 0 }
-    for (const item of this.cases()) {
+    for (const item of this.cases(undefined, { allowBlank: true })) {
       const list = this.answers(item)
       if (!item.question.trim()) report.errors.push(`${item.id}：題目空白`)
       if (list.length !== PER_CASE) report.notes.push(`${item.id}：有 ${list.length} 份答案，預期 ${PER_CASE} 份`)
       for (const answer of list) {
-        const label = `${item.id}/${answer.n}.md`
+        const label = `answers/${item.id}/${answer.n}.md`
         report.total++
         for (const problem of answer.problems) report.errors.push(`${label}：${problem}`)
-        if (answer.meta.status === 'confirmed') report.confirmed++
-        else report.notes.push(`${label}：${answer.meta.score == null ? '還沒評分' : '尚未定稿'}`)
-        if (answer.stale) report.notes.push(`${label}：定稿後題目或背景有變，需複查`)
+        const missing = ['score','ai_score','reason'].filter(key => !Object.hasOwn(answer.meta, key))
+        if (missing.length) report.notes.push(`${label}：舊檔缺欄 ${missing.join('、')}`)
+        if (answer.meta.ai_score != null && ![1,2,3,4].includes(answer.meta.ai_score)) report.notes.push(`${label}：ai_score 不在 1–4，請核對原始建議`)
+        if (eligible(answer)) report.confirmed++
+        else if (answer.meta.status !== 'confirmed') report.notes.push(`${label}：${answer.meta.score == null ? '還沒評分' : '尚未定稿'}`)
+        if (answer.stale) report.notes.push(`${label}：缺少或失效的 basis / approval_hash，需複查`)
       }
     }
     return report

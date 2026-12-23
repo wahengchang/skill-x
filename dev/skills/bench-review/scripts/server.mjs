@@ -20,6 +20,11 @@ const STATIC = {
   '/mermaid.js': ['vendor/mermaid/mermaid.min.js', 'text/javascript'],
   '/markdown-it.mjs': ['vendor/markdown-it/markdown-it.esm.min.mjs', 'text/javascript'],
 }
+const revision = createHash('sha256')
+for (const file of ['scripts/server.mjs', 'scripts/suite.mjs', 'scripts/rewrite.mjs', ...Object.values(STATIC).map(([file]) => file).filter(f => f.startsWith('ui/'))]) {
+  revision.update(fs.readFileSync(path.join(HERE, file)))
+}
+const version = revision.digest('hex')
 const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
@@ -72,7 +77,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     if (route === 'POST /api/rewrite') return rewriter.start(await body(request))
     if (route === 'POST /api/rewrite/cancel') { rewriter.cancel(); return { ok: true } }
     if (route === 'POST /api/rewrite/undo') return rewriter.undo()
-    if (route === 'POST /api/ping') return { ok: true }
+    if (route === 'POST /api/ping') return { ok: true, version }
     if (route === 'POST /api/stop') { rewriter.cancel(); setTimeout(onStop, 50); return { ok: true } }
     throw new UserError('Unknown action', 404)
   }
@@ -107,16 +112,22 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
 export const preferredPort = (root, name) => 20000 + createHash('sha256').update(`${root}\0${name}`).digest().readUInt16BE(0) % 12000
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [root, name, mode, stateFile] = process.argv.slice(2)
+  const [root, name, mode, ...args] = process.argv.slice(2)
   try {
+    if (mode === '--version') { console.log(version); process.exit(0) }
     const suite = new Suite(root, name)
-    if (mode === '--check') {
+    if (mode === '--ready') {
+      const [caseId] = args
+      if (args.length > 1 || caseId === '') throw new UserError('用法：--ready [題號]')
+      console.log(JSON.stringify(suite.ready({ caseId }), null, 2))
+    } else if (mode === '--check') {
       const report = suite.check()
       for (const line of report.errors) console.log('錯誤  ' + line)
       for (const line of report.notes) console.log('注意  ' + line)
       console.log(`${report.total} 份答案，已定稿 ${report.confirmed}，格式錯誤 ${report.errors.length}`)
       process.exitCode = report.errors.length ? 1 : 0
     } else {
+      const [stateFile] = args
       suite.cases()
       const stop = () => { rewriter.cancel(); try { fs.rmSync(stateFile, { force: true }) } finally { process.exit(0) } }
       const { server, token, rewriter } = createServer(suite, { onStop: () => stop(), backups: stateFile.replace(/\.state$/, '') + '.backup' })

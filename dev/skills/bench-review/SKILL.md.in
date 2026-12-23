@@ -11,7 +11,7 @@ AI 起草答案和建議分數，使用者在本機網頁修改，定稿後隨 G
 
 在 Git 專案內執行本 skill 目錄的 `scripts/open.sh <suite>`；不指定時會列出現有題組。需要 Node.js 22.20 以上。它會重用已啟動的服務，有 Orca 時直接開頁，否則把印出的網址交給使用者。網址含本次服務的密碼，不要寫進檔案。
 
-檢查格式和定稿進度用 `scripts/open.sh <suite> --check`。
+檢查格式和定稿進度用 `scripts/open.sh <suite> --check`。草稿、舊檔缺欄、失效定稿和異常的舊建議分會列出提示。評測整組前執行 `scripts/open.sh <suite> --ready`。只評一題時加上相同題號，例如 `scripts/open.sh score-x-topics --ready W1`。預檢失敗就停。這些檢查皆不啟動網頁，也不轉換或保存答案。
 
 ## 支援新格式
 
@@ -29,13 +29,13 @@ export const read = files => files.json('questions.json').map(({ no, ask, text, 
 
 - 原始檔案只讀不寫。adapter 只拿得到 `has`、`list`、`text`、`json` 四個讀取功能。
 - 不讀保留題或驗證題。
-- 已轉入的題目和答案不覆寫，因為使用者可能已經評過。
+- 已轉入的題目和答案不覆寫，因為使用者可能已經評過。遇到同號人工題或編號超過 99 時停止。匯入中斷後用同一來源重開原題組，工具會依 source.json 的 pending 繼續。若來源或目標已變更，先核對差異，保留人工內容，不可直接刪除續作紀錄。已移除的目標題在沒有新答案時略過並提示；同題有新答案時停止，請先核對題版並恢復對應題目。
 
 答案的顯示方式在 `ui/render.js`，由上往下找第一個符合的，目前有 JSON、純文字、Markdown 與 Mermaid。要新增就在清單加一項，輸出必須先跳脫。
 
 ## 建立題組
 
-題組放在專案的 `benchmarks/<suite>/`，只需要題目和答案兩種檔案。`score` 和 `reason` 在草稿可以留空，定稿時才需要。
+題組放在專案的 `benchmarks/<suite>/`。編輯只需要題目和答案。新草稿必寫 `status`、`score`、`ai_score`、`reason` 和非空正文。匯入尚未評分時後三欄填 `null`。舊檔仍可讀，未提供的分數不補零。
 
 ```yaml
 # cases/dev.yaml
@@ -59,11 +59,20 @@ reason: 事實正確，但結尾重複前文。
 
 受測者收到的完整提示詞是 `question`、空一行、`source`，在網頁按「Copy prompt」就能取得。題組裡的答案是評分範例，不是執行結果；要優化 skill，必須另外用同一段提示詞真的執行，再依這些範例評分。
 
-`score` 的意思：4 可直接用，3 小改可用，2 要大改，1 不可用。`ai_score` 是起草時的建議分數，之後不改，用來比較 AI 與使用者的判斷。定稿時工具會寫入 `basis`；題目或背景之後有變，就標示「需複查」。
+`score` 的意思：4 可直接用，3 小改可用，2 要大改，1 不可用。`ai_score` 是起草時的建議分數，之後不改，用來比較 AI 與使用者的判斷。定稿時工具寫入 `basis`（題目與背景）及 `approval_hash`（題組、題號、編號、題版、正文、分數、建議分、理由、README.md 和 rubric.md）。網頁、重寫範例及評測前檢查會核對摘要。變更這些內容或舊定稿缺摘要時，須由使用者重新檢視及定稿。摘要能偵測一般異動，不能證明操作身分。
 
 有 `group` 時，網頁上方會出現分組切換，並停在相同編號的題目，例如 `L1`、`M1`、`H1`。
 
-不要另外加欄位或評分檔。確實需要時，先向使用者說明誰會讀它、用來做什麼決定。
+## 評測前檢查與結果核對
+
+先在題組根目錄寫好非空白的 `rubric.md`，說明評分條件及量尺，再讓人審核範例。規則檔和說明檔的內容都會影響版本，換行格式除外。檢查只驗結構和版本，判法是否正確仍需人工確認。
+
+- `--ready` 讀取開發題，每題預設至少一份有效定稿。草稿不計入。格式錯誤或過期待複查的定稿會攔截。成功輸出 JSON 清單，包含 suite、id、basis、rules、scale、references、version，沒有答案正文。清單交由評測管理端保存，不交給受測者。
+- 外部執行端可用 `new Suite(root, name).ready({ scale: [0, 1], minReferences: 0 })` 指定評閱量尺及所需範例數。預設量尺 [1,2,3,4]。編輯器的教學範例仍用 1–4 分。重寫功能的起草數量不限制評測。執行時保存該題 suite、id、version、runId 及原答 body。
+- 寫回前以相同選項重讀 `suite.ready()`，呼叫 `scripts/review.mjs` 的 `validateReview(current, run, review, history)`。review 帶相同 suite、id、version、runId，另附唯一 reviewId、原答文字 UTF-8 SHA-256 十六進位 answerHash、score、reason、rater。history 傳既有評閱陣列。失配會拋錯，成功回傳獨立評閱，交由呼叫者追加並確保 ID 唯一。校準預期另存。此工具不執行模型、不寫評閱歷史，由外部評測器負責執行和保存。skill-x 的 `benchmarks/score-x/live.mjs` 使用 `--suite score-x-topics` 讀取管理資料。題組模式可用 `ready({caseId: 'W1'})` 限定單題。固定計畫模式則使用逐項布林判讀，`score: null`，不套用 1–4 分。
+
+
+除上述 `approval_hash`、`rubric.md` 及既有規約外，不要另加欄位或評分檔。確實需要時，先向使用者說明誰會讀它、用來做什麼決定。
 
 ## 起草答案
 
@@ -80,7 +89,7 @@ reason: 事實正確，但結尾重複前文。
 
 - AI 全部寫完才替換檔案；失敗或取消就完全不動。
 - 背景由多題共用時，可以只重寫這一題，或全部一起重寫。
-- 新答案一律是草稿。已定稿的答案會當成評分範例，然後被換掉。
+- 新答案一律是草稿。只有有效定稿會當成評分範例，然後被換掉。
 - 換掉的內容備份在 Git 目錄的 `bench-review-<suite>.backup/`。檔案沒再改過時，可以按「復原」。
 
 ## 使用定稿
@@ -91,4 +100,4 @@ reason: 事實正確，但結尾重複前文。
 
 ## 更新工具後
 
-在 skill-x repo 根目錄執行 `node --test dev/skills/bench-review/test/bench-review.test.mjs dev/skills/bench-review/test/store.test.mjs`，通過後用 `scripts/install-bench-review.sh --replace` 更新已安裝的副本。套件來源見 [vendor/README.md](vendor/README.md)。
+在 skill-x repo 根目錄執行 `node --test dev/skills/bench-review/test/*.test.mjs`，通過後用 `scripts/install-bench-review.sh --replace` 更新已安裝的副本。套件來源見 [vendor/README.md](vendor/README.md)。
