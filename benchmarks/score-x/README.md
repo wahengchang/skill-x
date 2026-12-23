@@ -38,6 +38,22 @@ node benchmarks/score-x/calibrate.mjs disagreements "$out"
 
 重驗檢查紀錄一致性，無法證明服務端模型身分或偵測整套證據被同步偽造。三份定稿只用來檢視本題的判分差異，不能推論通用準確率。校準入口不執行 R1、驗證題或保留題。下節的正式評測會另外生成新作答，須另行授權。
 
+### 對照已保存的 W1 人工重評
+
+使用者明說「看對照」後才執行。令 `out` 指向已完成的校準批次，`copyRoot` 指向包含 `benchmarks/w1-human/` 的副本根目錄。此模式唯讀、離線，無需登入，不讀瀏覽器暫存。
+
+```sh
+node benchmarks/score-x/calibrate.mjs rescore "$out" "$copyRoot"
+```
+
+副本的 `cases/dev.yaml` 只列 W1，題目、背景、描述、分組和共用規則（`README.md`、`rubric.md`）須與原版相符。`answers/W1/` 下的 `1.md`、`2.md`、`3.md` 按原份號逐字核對正文。每份檔頭只有 `status: draft`、`ai_score: null`、`score`、`reason` 四欄。後兩欄可先存為 `null`，分數須為 1–4 的整數，理由須為文字。兩欄都已保存且理由去除空白後仍有內容才算已評。
+
+工具完整重驗原批次，並在重驗前後讀取副本。資料錯版、缺件、格式無效或讀到不同版本時會以非零狀態結束，標準輸出留空。兩次讀取不會鎖檔，若正在保存，請等保存完成後重新執行。
+
+成功時輸出 JSON。以 `completed` 和 `total` 查看進度，`pending` 只列未完成的份號。`rows` 依原份號 `n` 列出已評項目，同分也保留。每列的 `original`（原人工定稿）、`blind`（原批次經重驗的盲評）和 `current`（本次人工重評）各有 `score` 和 `reason`。起草建議分不參與對照。`currentMinusOriginal` 是本次減原人工，`currentMinusBlind` 是本次減歷史盲評，正值表示本次較高。
+
+本次三欄並排可能讓各份互相影響，與逐份獨立盲評的條件不同。結果僅供本機討論，不自動採用分數或更改定稿、判準。請勿提交或分享副本和輸出。
+
 ## 用管理題組執行 W1
 
 在 repo 根目錄先執行 `node --test benchmarks/score-x/management.test.mjs`。這項測試只重播四份開發題紀錄和執行隔離的假 CLI，不使用模型額度。

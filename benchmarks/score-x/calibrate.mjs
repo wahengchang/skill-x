@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {lstatSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
+import {isDeepStrictEqual} from 'node:util'
 import {Suite, eligible} from '../../dev/skills/bench-review/scripts/suite.mjs'
 import {validateReview} from '../../dev/skills/bench-review/scripts/review.mjs'
 import {checkConfig, checkRecord, hash, lockProtocol, plan} from './packets.mjs'
@@ -28,7 +29,7 @@ function inputs() {
   })
   assert.deepEqual(suite.ready({caseId:'W1'}),[ticket],'建立校準輸入時題庫有變')
   const files=answers.map(({n,hash:fileHash,body,prompt})=>({n,fileHash,answerHash:hash(body),promptHash:hash(prompt)}))
-  return {manifest:{ticket,files,protocol:digest(plan)},answers}
+  return {manifest:{ticket,files,protocol:digest(plan)},item,answers}
 }
 
 function reviewsFor(ticket,answers,config,records) {
@@ -60,7 +61,7 @@ function compare(answers,reviews) {
 }
 
 async function calibrate(out,live) {
-  const {manifest,answers}=inputs()
+  const {manifest,item,answers}=inputs()
   const {config,call}=live ? startRun(out) : {config:load(out,'config')}
   checkConfig(config)
   assert(typeof config.runId==='string' && config.runId.trim())
@@ -96,22 +97,66 @@ async function calibrate(out,live) {
   if(live) save(out,'comparison',summary)
   assert.deepEqual(load(out,'comparison'),summary,'對照與評閱不符')
   checkFiles([...expected,'reviews','comparison'])
-  return summary
+  return {summary,item,answers}
 }
 
-const [mode,path]=process.argv.slice(2)
-assert(process.argv.length===4 && ['run','verify','disagreements'].includes(mode) && path?.trim(),
-  'calibrate.mjs run|verify|disagreements benchmarks/score-x/runs/<目錄名>')
+function readCopy(root) {
+  const copy=new Suite(root,'w1-human')
+  const cases=copy.cases()
+  assert(cases.length===1 && cases[0].id==='W1','副本須只有 W1')
+  const [item]=cases
+  assert.deepEqual(readdirSync(copy.inside('answers')),['W1'],'副本答案目錄不符')
+  assert.deepEqual(readdirSync(copy.inside('answers/W1')).sort(),['1.md','2.md','3.md'],'W1 副本須有第 1、2、3 份')
+  const answers=copy.answers(item)
+  for(const {n,broken,problems,meta} of answers) {
+    assert(!broken && !problems.length && meta.status==='draft' && meta.ai_score===null &&
+      isDeepStrictEqual(Object.keys(meta).sort(),['ai_score','reason','score','status']),`W1 第 ${n} 份副本檔頭或內容無效`)
+  }
+  return {item,answers}
+}
+
+async function rescore(out,root) {
+  // 在整批離線重驗前後讀取副本。連未完成的答案也要核對，且不在錯誤訊息印出歷史紀錄。
+  const copy=readCopy(root)
+  const {summary,item,answers}=await calibrate(out,false).catch(()=>{
+    throw new Error('W1 原題庫或校準批次重驗失敗，請核對版本與紀錄完整性')
+  })
+  assert(isDeepStrictEqual(copy.item,item),'W1 副本題目、背景或共用規則不符')
+  assert(isDeepStrictEqual(readCopy(root),copy),'W1 副本已變更，請在保存完成後重試')
+  const rows=[],pending=[]
+  for(const {n,body} of answers) {
+    const saved=copy.answers.find(a=>a.n===n)
+    assert(saved?.body===body,`W1 第 ${n} 份副本正文不符`)
+    const {score,reason}=saved.meta
+    if(score===null || !reason?.trim()) {
+      pending.push(n)
+      continue
+    }
+    const {human,humanReason,blind,blindReason}=summary.rows.find(row=>row.n===n)
+    rows.push({n,original:{score:human,reason:humanReason},blind:{score:blind,reason:blindReason},
+      current:{score,reason},currentMinusOriginal:score-human,currentMinusBlind:score-blind})
+  }
+  return {total:answers.length,completed:rows.length,pending,rows}
+}
+
+const [mode,path,root]=process.argv.slice(2)
+assert(path?.trim() && (mode==='rescore' ? process.argv.length===5 && root?.trim() :
+  process.argv.length===4 && ['run','verify','disagreements'].includes(mode)),
+  'calibrate.mjs run|verify|disagreements benchmarks/score-x/runs/<目錄名> 或 calibrate.mjs rescore <批次目錄> <副本根目錄>')
 const out=resolve(path)
 if(mode==='run') {
   assert.equal(dirname(out),join(import.meta.dirname,'runs'),'校準紀錄限放在本機 runs/ 下')
   assert(!lstatSync(dirname(out),{throwIfNoEntry:false})?.isSymbolicLink(),'runs/ 不接受符號連結')
 }
-const summary=await calibrate(out,mode==='run')
-const result=mode==='disagreements' ? {
-  total:summary.rows.length,
-  disagreements:summary.rows.filter(r=>r.delta!==0).map(({n,human,blind,delta,humanReason,blindReason})=>({
-    n,answer:`benchmarks/score-x-topics/answers/W1/${n}.md`,human,blind,delta,humanReason,blindReason
-  }))
-} : summary
+let result
+if(mode==='rescore') result=await rescore(out,resolve(root))
+else {
+  const {summary}=await calibrate(out,mode==='run')
+  result=mode==='disagreements' ? {
+    total:summary.rows.length,
+    disagreements:summary.rows.filter(r=>r.delta!==0).map(({n,human,blind,delta,humanReason,blindReason})=>({
+      n,answer:`benchmarks/score-x-topics/answers/W1/${n}.md`,human,blind,delta,humanReason,blindReason
+    }))
+  } : summary
+}
 console.log(JSON.stringify(result,null,2))

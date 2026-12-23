@@ -78,6 +78,134 @@ function fixture(t,scores=human) {
   return {root,base,put,out,get,run,runAt,calls,suite}
 }
 
+// 只複製 W1，沿用人工介面的初始檔頭與 Suite.save。建立歷史批次後撤掉假登入和 CLI。
+function rescoreFixture(t) {
+  const {root,out,run,suite,get}=fixture(t)
+  run()
+  rmSync(join(root,'auth.json'))
+  rmSync(join(root,'codex'))
+  const local=join(root,'review copy'),base=join(local,'benchmarks/w1-human')
+  const path=n=>join(base,'answers/W1',n+'.md')
+  mkdirSync(join(base,'cases'),{recursive:true})
+  mkdirSync(join(base,'answers/W1'),{recursive:true})
+  const {description,group}=suite.case('W1')
+  writeFileSync(join(base,'cases/dev.yaml'),JSON.stringify([{description,group,vars:{id:'W1',question,source}}]))
+  for(const file of ['README.md','rubric.md']) writeFileSync(join(base,file),suite.read(file))
+  for(const [i,body] of bodies.entries())
+    writeFileSync(path(i+1),'---\nstatus: draft\nscore: null\nai_score: null\nreason: null\n---\n'+body)
+  const copy=new Suite(local,'w1-human')
+  function save(n,score,reason) {
+    const {hash,body}=copy.answer(copy.case('W1'),n)
+    copy.save('W1',n,{hash,body,status:'draft',score,reason})
+  }
+  function rescore(ok=true,args=[local],preload=[]) {
+    const result=spawnSync(process.execPath,['--permission','--allow-fs-read='+root,...preload,
+      join(root,'benchmarks/score-x/calibrate.mjs'),'rescore',out,...args],{
+      cwd:root,encoding:'utf8',timeout:15000,env:{HOME:root,CODEX_HOME:root,PATH:root}})
+    assert.equal(result.status,ok?0:1,result.stderr || result.stdout)
+    assert.doesNotMatch(result.stderr,/SECRET_REASON|判據 |ERR_ACCESS_DENIED/)
+    if(ok) return JSON.parse(result.stdout)
+    assert.equal(result.stdout,'')
+    return result.stderr
+  }
+  return {root,local,base,path,out,get,save,rescore}
+}
+
+test('離線重評只顯示已存完整評分，保留同分與正負差，使用盲評原文，無寫入或 CLI 權限',t=>{
+  const {save,rescore}=rescoreFixture(t)
+  const empty={total:3,completed:0,pending:[1,2,3],rows:[]}
+  assert.deepEqual(rescore(),empty)
+  save(1,1,'  ')
+  save(2,null,'只有理由')
+  assert.deepEqual(rescore(),empty)
+  save(2,3,'第二份重評')
+  const second={n:2,original:{score:4,reason:'SECRET_REASON_2'},blind:{score:2,reason:'判據 2'},
+    current:{score:3,reason:'第二份重評'},currentMinusOriginal:-1,currentMinusBlind:1}
+  assert.deepEqual(rescore(),{total:3,completed:1,pending:[1,3],rows:[second]})
+  save(3,1,'第三份重評')
+  save(1,1,'第一份重評')
+  assert.deepEqual(rescore(),{total:3,completed:3,pending:[],rows:[
+    {n:1,original:{score:1,reason:'SECRET_REASON_1'},blind:{score:1,reason:'判據 1'},
+      current:{score:1,reason:'第一份重評'},currentMinusOriginal:0,currentMinusBlind:0},
+    second,
+    {n:3,original:{score:2,reason:'SECRET_REASON_3'},blind:{score:3,reason:'判據 3'},
+      current:{score:1,reason:'第三份重評'},currentMinusOriginal:-1,currentMinusBlind:-2}
+  ]})
+})
+
+test('離線重評拒絕錯版、錯份、缺件、額外題目及不合人工介面的檔頭，即使該份未評',t=>{
+  const {local,base,path,save,rescore}=rescoreFixture(t)
+  save(1,4,'已完成')
+  for(const args of [[],[' '],[base],[local,'extra']]) rescore(false,args)
+  const cases=join(base,'cases/dev.yaml')
+  for(const [file,change] of [
+    [cases,s=>s.replace(question,'其他請求')],
+    [cases,s=>s.replace(source,'其他背景')],
+    [cases,s=>s.replace('W1','W2')],
+    [cases,s=>JSON.stringify([...JSON.parse(s),{vars:{id:'W2',question}}])],
+    [join(base,'README.md'),s=>s+'修改'],
+    [join(base,'rubric.md'),s=>s+'修改'],
+    [join(base,'rubric.md'),()=>null],
+    [path(3),()=>null],
+    [path(3),s=>s.replace(bodies[2],bodies[1])],
+    [path(3),s=>s.replace('draft','confirmed')],
+    [path(3),s=>s.replace('ai_score: null','ai_score: 3')],
+    [path(3),s=>s.replace('ai_score: null','')],
+    [path(3),s=>s.replace('reason: null','reason: 123')],
+    [path(3),s=>s.replace('reason: null','')],
+    [path(3),s=>s.replace('status: draft','status: draft\napproval_hash: old')],
+    ...['0','5','1.5','"2"','false'].map(score=>[path(3),s=>s.replace('score: null','score: '+score)])
+  ]) {
+    const before=readFileSync(file,'utf8'),after=change(before)
+    if(after===null) rmSync(file)
+    else writeFileSync(file,after)
+    rescore(false)
+    writeFileSync(file,before)
+  }
+  writeFileSync(path(4),readFileSync(path(3)))
+  rescore(false)
+  rmSync(path(4))
+  rmSync(path(3))
+  symlinkSync(path(2),path(3))
+  assert.match(rescore(false),/符號連結/)
+})
+
+test('離線重評先驗完整歷史批次，未評者的評閱被換、統計被改或缺件皆不輸出',t=>{
+  const {out,get,save,rescore}=rescoreFixture(t)
+  save(1,4,'已完成')
+  for(const [name,change] of [
+    ['W1-3-audit',c=>{c.body=JSON.stringify({score:4,reason:'換評'})}],
+    ['reviews',c=>{c[1].score=1}],
+    ['comparison',c=>{c.rows[1].blind=3}],
+    ['calibration',c=>{c.files.pop()}]
+  ]) {
+    const file=join(out,name+'.json'),before=get(name)
+    const changed=structuredClone(before)
+    change(changed)
+    writeFileSync(file,JSON.stringify(changed))
+    assert.match(rescore(false),/重驗失敗/)
+    writeFileSync(file,JSON.stringify(before))
+  }
+  rmSync(join(out,'W1-2-audit.json'))
+  assert.match(rescore(false),/重驗失敗/)
+})
+
+test('離線重評兩次讀到不同的已存分數時不輸出',t=>{
+  const {root,local,save,rescore}=rescoreFixture(t)
+  save(1,1,'已完成')
+  // 在子程序第二次讀取時模擬一次完整保存，避免依賴計時或實際競爭寫檔。
+  const hook=join(root,'change.mjs')
+  writeFileSync(hook,`import {Suite} from './dev/skills/bench-review/scripts/suite.mjs'
+    const read=Suite.prototype.read
+    let count=0
+    Suite.prototype.read=function(file){
+      const text=read.call(this,file)
+      return this.name==='w1-human' && file==='answers/W1/1.md' && ++count===2
+        ? text.replace('score: 1','score: 4') : text
+    }`)
+  assert.match(rescore(false,[local],['--import',hook]),/副本已變更/)
+})
+
 test('校準拒絕寫到 runs 外、巢狀目錄或連結，且不啟動 CLI',t=>{
   const {root,out,runAt}=fixture(t)
   for(const target of [join(root,'outside'),join(out,'nested')]) {
