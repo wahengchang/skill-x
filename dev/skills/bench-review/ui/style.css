@@ -60,6 +60,7 @@ main[inert]{opacity:.45}
 #input .long{height:46vh}
 #input .hint{color:var(--soft);font-size:14px}
 #input .note:empty{display:none}
+#input .acts .copy{margin-right:auto}
 #input .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 #brief small{margin-right:12px;color:var(--soft);font-size:14px}
 #brief.bare>summary{cursor:default}
@@ -77,10 +78,13 @@ article{position:relative;display:flex;flex-direction:column;min-height:0;min-wi
 .score [aria-pressed=true]{background:var(--act);color:var(--on);font-weight:600}
 .score .ai{position:absolute;left:50%;top:-8px;margin-left:-2.5px}
 .text{flex:1;min-height:0;overflow:auto;padding:16px 44px 16px 18px;overflow-wrap:anywhere}
-textarea.text{border:0;border-radius:10px 10px 0 0;background:none;resize:none;font:14px/1.75 var(--mono);outline-offset:-2px}
+textarea.text{padding-right:70px;border:0;border-radius:10px 10px 0 0;background:none;resize:none;font:14px/1.75 var(--mono);outline-offset:-2px}
 .pen{position:absolute;right:10px;top:10px;width:32px;height:32px;padding:0;color:var(--soft);background:var(--card)}
-.pen[aria-pressed=true]{color:var(--act)}
+.pen[aria-pressed=true]{width:auto;padding:0 10px;color:var(--act);font-size:14px}
 .foot{border-top:1px solid var(--line);padding:12px;display:grid;gap:8px}
+.rate{display:flex;justify-content:space-between;align-items:center}
+.copy,.cancel{flex:none;color:var(--soft);font-size:14px}
+.copy:hover,.cancel:hover{color:var(--ink)}
 .last{display:flex;gap:8px;align-items:flex-end}
 .reason{flex:1;min-width:0;padding:0 8px;height:34px;line-height:34px;mask-image:linear-gradient(90deg,#000 80%,#0000);border:0;border-radius:6px;background:none;color:var(--soft);font-size:14px;resize:none;overflow:hidden}
 .reason.full{padding:5px 8px;line-height:1.7;mask-image:none;background:var(--well);color:var(--ink);overflow:auto}

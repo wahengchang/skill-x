@@ -3,6 +3,7 @@ import * as fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promptOf } from '../ui/prompt.js'
 import { Rewriter } from './rewrite.mjs'
 import { Suite, UserError } from './suite.mjs'
 
@@ -11,6 +12,7 @@ const STATIC = {
   '/': ['ui/index.html', 'text/html'],
   '/app.js': ['ui/app.js', 'text/javascript'],
   '/store.js': ['ui/store.js', 'text/javascript'],
+  '/prompt.js': ['ui/prompt.js', 'text/javascript'],
   '/style.css': ['ui/style.css', 'text/css'],
   '/diagram.html': ['ui/diagram.html', 'text/html'],
   '/diagram.js': ['ui/diagram.js', 'text/javascript'],
@@ -58,7 +60,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     if (route === 'GET /api/case') {
       const item = suite.case(url.searchParams.get('id'))
       const shared = item.source ? suite.cases().filter(other => other.source === item.source).map(other => other.id) : []
-      return { ...item, shared, answers: suite.answers(item) }
+      return { ...item, prompt: promptOf(item), shared, answers: suite.answers(item) }
     }
     if (route === 'PUT /api/answer') {
       const input = await body(request)

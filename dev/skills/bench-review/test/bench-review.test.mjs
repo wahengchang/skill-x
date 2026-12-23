@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, test } from 'node:test'
+import { promptOf } from '../ui/prompt.js'
 import { parseAnswer, replaceInputs, Suite, updateAnswer } from '../scripts/suite.mjs'
 import { createServer, preferredPort } from '../scripts/server.mjs'
 
@@ -304,6 +305,16 @@ test('改 input 只重寫這一題，共用背景的其他題不變，可以復�
   assert.equal((await send('POST', '/api/rewrite/undo')).status, 200)
   assert.deepEqual(tree(), before)
   assert.equal((await send('POST', '/api/rewrite/undo')).status, 409)
+})
+
+test('頁面複製的提示詞，就是重寫時交給 AI 的提示詞', async () => {
+  assert.equal(promptOf({ question: '只有題目', source: '' }), '只有題目')
+  let sent
+  ask = async text => { sent = JSON.parse(text.slice(text.lastIndexOf('\n\n{') + 2)).prompt; return three(1) }
+  await rewrite({ question: ' $say-x light \r\n', source: '甲\r\n \t\r\n  乙\n\n' })
+  await rewriter.job.finished
+  assert.equal(sent, '$say-x light\n\n甲\n\n  乙')
+  assert.equal(JSON.parse((await send('GET', '/api/case?id=S01')).text).prompt, sent)
 })
 
 test('共用背景的題目一起重寫，背景仍只存一份，新增的檔案復原時會移除', async () => {

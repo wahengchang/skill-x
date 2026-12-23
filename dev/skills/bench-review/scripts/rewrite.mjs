@@ -4,6 +4,7 @@ import { createHash, randomInt } from 'node:crypto'
 import * as fs from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
+import { promptOf, tidy } from '../ui/prompt.js'
 import { PER_CASE, UserError, newAnswer, replaceInputs } from './suite.mjs'
 
 const WORKERS = 3
@@ -90,8 +91,8 @@ export class Rewriter {
   start({ id, basis, question, source, scope }) {
     if (this.job?.state === 'running') throw new UserError('正在重寫，請等這次完成', 409)
     if (typeof question !== 'string' || typeof source !== 'string' || !['one', 'all'].includes(scope)) throw new UserError('input 格式不正確', 422)
-    question = question.replace(/\r\n?/g, '\n').trim()
-    source = source.replace(/\r\n?/g, '\n').trimEnd()
+    question = tidy(question).trim()
+    source = tidy(source).trimEnd()
     if (!question) throw new UserError('題目不可空白', 422)
     const { suite } = this, item = suite.case(id)
     if (item.basis !== basis) throw new UserError('題目剛在別處改過，請重新載入', 409)
@@ -106,7 +107,7 @@ export class Rewriter {
     const dev = replaceInputs(before.get(DEV), new Map(ids.map(other => [other, { source, ...(other === id && { question }) }])))
     const asks = new Map(ids.map(other => {
       const next = { ...suite.case(other), source, ...(other === id && { question }) }
-      return [other, JSON.stringify({ prompt: [next.question, source].filter(Boolean).join('\n\n'), skill: this.skill(next.question), notes: this.notes(), examples: this.examples(next) })]
+      return [other, JSON.stringify({ prompt: promptOf(next), skill: this.skill(next.question), notes: this.notes(), examples: this.examples(next) })]
     }))
 
     const stop = new AbortController(), job = { state: 'running', ids, done: 0, began: Date.now(), stop }

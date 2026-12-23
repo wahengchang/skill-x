@@ -1,4 +1,5 @@
 import MarkdownIt from '/markdown-it.mjs'
+import { promptOf, tidy } from '/prompt.js'
 import { fields, safeStorage, Store } from '/store.js'
 
 const SCORES = { 1: '不可用', 2: '要大改', 3: '小改可用', 4: '可直接用' }
@@ -112,11 +113,19 @@ const key = n => store.name(n)
 const saved = n => store.saved(n)
 const values = n => store.values(n)
 
+// text 是函式，按下時才取得目前內容。
+const copy = (label, text) => el('button', { type: 'button', className: 'copy', onclick: event => {
+  event.preventDefault()
+  event.stopPropagation()
+  const { target } = event
+  navigator.clipboard.writeText(text()).then(() => { target.textContent = '已複製'; setTimeout(() => { target.textContent = label }, 1500) }, () => say('無法複製，請手動選取。'))
+} }, label)
+
 function change(n, patch) {
   store.change(n, patch)
   touched = n
   marks()
-  card(n)?.querySelector('.go')?.replaceWith(action(n))
+  renewAction(n)
   if (!store.allStored()) say('瀏覽器無法暫存，請記得保存。')
 }
 
@@ -171,7 +180,7 @@ async function save(n, status) {
   if (outcome === 'basis') return store.turn === turn ? load(id) : undefined
   // 正在編輯全文時只換按鈕，保留游標與復原紀錄。
   const old = card(n)
-  if (outcome === 'saved' && old.querySelector('textarea.text') && !old.querySelector('.note')) old.querySelector('.go').replaceWith(action(n))
+  if (outcome === 'saved' && old.querySelector('textarea.text') && !old.querySelector('.note')) renewAction(n)
   else refresh(n)
   if (store.notes.has(name) && !values(n).reason.trim()) card(n).querySelector('.reason').focus()
 }
@@ -188,6 +197,19 @@ function action(n) {
   undo.setAttribute('aria-label', '已定稿，按一下改回草稿')
   undo.append(el('span', {}, '✓ 已定稿'), el('span', {}, '改回草稿'))
   return undo
+}
+
+// 回到檔案裡的版本。沒有未保存的修改時不顯示。
+const cancel = n => el('button', { type: 'button', className: 'cancel', hidden: !store.edits.has(key(n)), onclick: () => {
+  store.discard(key(n))
+  open.delete(key(n))
+  refresh(n)
+  marks()
+  say('已取消修改', true)
+} }, '取消修改')
+function renewAction(n) {
+  card(n)?.querySelector('.cancel')?.replaceWith(cancel(n))
+  card(n)?.querySelector('.go')?.replaceWith(action(n))
 }
 
 const pick = (className, label, options, chosen, choose) => el('div', { className, role: 'group', 'aria-label': label },
@@ -261,15 +283,16 @@ function build(n) {
 
   root.append(
     text,
-    el('button', { type: 'button', className: 'pen', title: editing ? '完成編輯' : '編輯全文', 'aria-label': editing ? '完成編輯' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '✓' : '✎'))
+    el('button', { type: 'button', className: 'pen', title: editing ? '看排版後的樣子，還不會保存' : '編輯全文', 'aria-label': editing ? '預覽' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '預覽' : '✎'))
   const foot = el('div', { className: 'foot' })
   if (answer.problems.length) foot.append(el('p', { className: 'note' }, `需要修正：${answer.problems.join('；')}`))
   if (store.notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, store.notes.get(name)))
-  foot.append(
+  foot.append(el('div', { className: 'rate' },
     pick('score', '分數', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value} 分：${word}${Number(value) === ai ? '（AI 建議）' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => change(n, { score })),
-    ...judge ? [reason] : [el('div', { className: 'last' }, reason, action(n))])
+    copy('複製', () => values(n).body)),
+    ...judge ? [reason] : [el('div', { className: 'last' }, reason, cancel(n), action(n))])
   // 畫面由上到下就是工作順序，Tab 鍵也照這個順序走。
-  if (judge) { root.prepend(foot); root.append(el('div', { className: 'last' }, action(n))) } else root.append(foot)
+  if (judge) { root.prepend(foot); root.append(el('div', { className: 'last' }, cancel(n), action(n))) } else root.append(foot)
   return root
 }
 
@@ -306,6 +329,7 @@ function render() {
   else if (current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
   $('brief').querySelector('summary').replaceChildren(el('span', {}, current.description && el('small', {}, current.description), current.question), el('span', { className: 'side' },
     el('button', { type: 'button', className: 'change', onclick: event => { event.preventDefault(); event.stopPropagation(); editInput() } }, '✎ 修改 input'),
+    copy('複製提示詞', () => current.prompt),
     more && el('span', { className: 'open' })))
   $('brief').querySelector('div').textContent = current.source
   $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
@@ -339,8 +363,10 @@ function editInput() {
     el('label', {}, '題目', question),
     el('label', {}, '背景', source),
     many && el('p', { className: 'hint' }, `背景由 ${current.shared.join('、')} 共用。只重寫 ${current.id} 時，其他題不變。`) || '',
+    el('p', { className: 'hint' }, '完整提示詞就是：題目、空一行、背景。'),
     note,
     el('div', { className: 'acts' },
+      copy('複製提示詞', () => promptOf({ question: tidy(question.value).trim(), source: tidy(source.value).trimEnd() })),
       el('button', { type: 'button', onclick: () => $('input').close() }, '取消'),
       many && el('button', { type: 'button', className: 'go', onclick: () => submit('all') }, `${current.shared.length} 題都重寫`),
       el('button', { type: 'button', className: 'go save', onclick: () => submit('one') }, `重寫 ${current.id} 的答案`)))
