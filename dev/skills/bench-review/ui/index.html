@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>答案修訂</title>
+<title>Answer review</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body>
 <header>
-  <div id="groups" role="group" aria-label="分組"></div>
-  <nav id="cases" aria-label="題目"></nav>
+  <div id="groups" role="group" aria-label="Groups"></div>
+  <nav id="cases" aria-label="Questions"></nav>
   <div class="aside">
   <details class="menu" id="more">
-    <summary aria-label="更多" title="更多">⋯</summary>
+    <summary aria-label="More" title="More">⋯</summary>
     <div>
-      <p>1 不可用<br>2 要大改<br>3 小改可用<br>4 可直接用</p>
-      <p><i class="ai"></i> AI 建議的分數</p>
+      <p>1 Unusable<br>2 Needs major work<br>3 Needs small fixes<br>4 Ready to use</p>
+      <p><i class="ai"></i> Score suggested by AI</p>
       <button id="order" type="button"></button>
-      <button id="reload" type="button">重新載入檔案</button>
-      <button id="stop" type="button">結束</button>
+      <button id="reload" type="button">Reload files</button>
+      <button id="stop" type="button">Quit</button>
     </div>
   </details>
   </div>
@@ -29,8 +29,8 @@
   <div id="job" role="status"></div>
   <main id="main"></main>
 </div>
-<dialog id="zoom" aria-label="放大圖表"></dialog>
-<dialog id="input" aria-label="修改 input"></dialog>
+<dialog id="zoom" aria-label="Enlarged diagram"></dialog>
+<dialog id="input" aria-label="Edit input"></dialog>
 <p id="message" role="status"></p>
 </body>
 </html>

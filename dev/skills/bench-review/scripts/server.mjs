@@ -36,15 +36,15 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
   const same = value => typeof value === 'string' && value.length === token.length && timingSafeEqual(Buffer.from(value), Buffer.from(token))
 
   const body = async request => {
-    if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new UserError('只接受 JSON', 415)
+    if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new UserError('Only JSON is accepted', 415)
     let size = 0
     const chunks = []
     for await (const chunk of request) {
       size += chunk.length
-      if (size > 2_000_000) throw new UserError('內容太大', 413)
+      if (size > 2_000_000) throw new UserError('Content is too large', 413)
       chunks.push(chunk)
     }
-    try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new UserError('JSON 格式不正確') }
+    try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new UserError('Invalid JSON') }
   }
 
   const api = async (request, url) => {
@@ -65,7 +65,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     }
     if (route === 'PUT /api/answer') {
       const input = await body(request)
-      if (rewriter.busy(input.id)) throw new UserError('這一題正在重寫，沒有保存', 409)
+      if (rewriter.busy(input.id)) throw new UserError('This question is being rewritten. Not saved', 409)
       return suite.save(input.id, input.n, input)
     }
     if (route === 'GET /api/rewrite') return rewriter.status()
@@ -74,7 +74,7 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     if (route === 'POST /api/rewrite/undo') return rewriter.undo()
     if (route === 'POST /api/ping') return { ok: true }
     if (route === 'POST /api/stop') { rewriter.cancel(); setTimeout(onStop, 50); return { ok: true } }
-    throw new UserError('沒有這個動作', 404)
+    throw new UserError('Unknown action', 404)
   }
 
   const server = http.createServer(async (request, response) => {
@@ -82,21 +82,21 @@ export function createServer(suite, { token = randomBytes(24).toString('hex'), o
     const json = (code, data) => send(code, 'application/json', JSON.stringify(data))
     try {
       const host = `127.0.0.1:${server.address().port}`
-      if (request.headers.host !== host) throw new UserError('來源不正確', 403)
-      if (request.headers.origin !== undefined && request.headers.origin !== 'http://' + host) throw new UserError('來源不正確', 403)
+      if (request.headers.host !== host) throw new UserError('Request origin not allowed', 403)
+      if (request.headers.origin !== undefined && request.headers.origin !== 'http://' + host) throw new UserError('Request origin not allowed', 403)
       const url = new URL(request.url, 'http://' + host)
       if (url.pathname.startsWith('/api/')) {
-        if (!same(request.headers['x-token'])) throw new UserError('連線已失效，請重新用 $bench-review 開啟', 403)
-        if (request.method !== 'GET' && request.headers.origin === undefined) throw new UserError('來源不正確', 403)
+        if (!same(request.headers['x-token'])) throw new UserError('Session expired. Reopen it with $bench-review', 403)
+        if (request.method !== 'GET' && request.headers.origin === undefined) throw new UserError('Request origin not allowed', 403)
         last = Date.now()
         return json(200, await api(request, url))
       }
       const file = request.method === 'GET' && Object.hasOwn(STATIC, url.pathname) && STATIC[url.pathname]
-      if (!file) throw new UserError('找不到頁面', 404)
+      if (!file) throw new UserError('Page not found', 404)
       send(200, file[1], fs.readFileSync(path.join(HERE, file[0])), url.pathname === '/diagram.html' ? { 'Content-Security-Policy': diagramPolicy(host) } : {})
     } catch (error) {
       if (!(error instanceof UserError)) console.error(error)
-      json(error instanceof UserError ? error.code : 500, { error: error instanceof UserError ? error.message : '讀寫失敗：' + (error.code ?? error.name), ...error.data })
+      json(error instanceof UserError ? error.code : 500, { error: error instanceof UserError ? error.message : 'Read or write failed: ' + (error.code ?? error.name), ...error.data })
     }
   })
   const timer = setInterval(() => { if (Date.now() - last > IDLE_MS) onStop() }, 60_000)

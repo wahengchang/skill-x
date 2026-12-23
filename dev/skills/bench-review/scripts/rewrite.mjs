@@ -44,14 +44,14 @@ export async function claude(input, format, signal) {
       const child = execFile('claude', ['-p', '--model', 'opus', '--effort', 'medium', '--output-format', 'json', '--json-schema', JSON.stringify(format),
         '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--system-prompt', '你是評測題庫的起草者。'],
       { cwd, env, signal, timeout: TIMEOUT, maxBuffer: 16 << 20 }, (error, stdout) => {
-        if (error?.code === 'ENOENT') return reject(new UserError('找不到 claude 指令，請先安裝並登入 Claude Code'))
-        if (error?.killed) return reject(new UserError('AI 超過 10 分鐘沒有完成'))
-        try { resolve(JSON.parse(stdout)) } catch { reject(new UserError('AI 沒有回覆可用的內容')) }
+        if (error?.code === 'ENOENT') return reject(new UserError('The claude command was not found. Install Claude Code and sign in first'))
+        if (error?.killed) return reject(new UserError('AI did not finish within 10 minutes'))
+        try { resolve(JSON.parse(stdout)) } catch { reject(new UserError('AI returned nothing usable')) }
       })
       child.stdin.on('error', () => {})
       child.stdin.end(input)
     })
-    if (reply.is_error || !reply.structured_output) throw new UserError('AI 沒有完成：' + String(reply.result ?? reply.subtype ?? '沒有內容').slice(0, 200))
+    if (reply.is_error || !reply.structured_output) throw new UserError('AI did not finish: ' + String(reply.result ?? reply.subtype ?? 'no content').slice(0, 200))
     return reply.structured_output
   } finally { fs.rmSync(cwd, { recursive: true, force: true }) }
 }
@@ -89,13 +89,13 @@ export class Rewriter {
   }
 
   start({ id, basis, question, source, scope }) {
-    if (this.job?.state === 'running') throw new UserError('正在重寫，請等這次完成', 409)
-    if (typeof question !== 'string' || typeof source !== 'string' || !['one', 'all'].includes(scope)) throw new UserError('input 格式不正確', 422)
+    if (this.job?.state === 'running') throw new UserError('A rewrite is already running. Wait for it to finish', 409)
+    if (typeof question !== 'string' || typeof source !== 'string' || !['one', 'all'].includes(scope)) throw new UserError('Invalid input', 422)
     question = tidy(question).trim()
     source = tidy(source).trimEnd()
-    if (!question) throw new UserError('題目不可空白', 422)
+    if (!question) throw new UserError('The question is empty', 422)
     const { suite } = this, item = suite.case(id)
-    if (item.basis !== basis) throw new UserError('題目剛在別處改過，請重新載入', 409)
+    if (item.basis !== basis) throw new UserError('The question was just changed elsewhere. Reload first', 409)
 
     const ids = scope === 'all' && item.source ? suite.cases().filter(other => other.source === item.source).map(other => other.id) : [id]
     const before = new Map([[DEV, suite.read(DEV)]])
@@ -115,8 +115,8 @@ export class Rewriter {
     job.finished = this.#run(job, before, dev, counts, asks).then(() => { job.state = 'done' }, error => {
       stop.abort()
       job.state = 'failed'
-      job.error = stop.signal.reason === 'cancel' ? '已取消' : error instanceof UserError ? error.message : '重寫失敗：' + (error.code ?? error.name)
-      if (!(error instanceof UserError) && job.error !== '已取消') console.error(error)
+      job.error = stop.signal.reason === 'cancel' ? 'Cancelled' : error instanceof UserError ? error.message : 'Rewrite failed: ' + (error.code ?? error.name)
+      if (!(error instanceof UserError) && job.error !== 'Cancelled') console.error(error)
     })
     return this.status()
   }
@@ -129,14 +129,14 @@ export class Rewriter {
       for (let id; id = queue.shift();) {
         const numbers = counts.get(id)
         const { answers } = await this.ask(`${RULES(numbers.length)}\n\n${asks.get(id)}`, schema(numbers.length), job.stop.signal)
-        if (answers?.length !== numbers.length) throw new UserError(`AI 給的 ${id} 答案份數不對`)
+        if (answers?.length !== numbers.length) throw new UserError(`AI returned the wrong number of answers for ${id}`)
         // 打亂順序，避免好答案總在同一欄。
         for (let i = answers.length - 1; i > 0; i--) { const j = randomInt(i + 1); [answers[i], answers[j]] = [answers[j], answers[i]] }
         numbers.forEach((n, i) => after.set(`answers/${id}/${n}.md`, newAnswer(answers[i])))
         job.done++
       }
     }))
-    if (job.stop.signal.aborted) throw new UserError('已取消')
+    if (job.stop.signal.aborted) throw new UserError('Cancelled')
     this.#replace(job.ids, before, after)
   }
 
@@ -146,7 +146,7 @@ export class Rewriter {
 
   #replace(ids, before, after) {
     const files = [...after].map(([relative, text]) => ({ relative, before: before.get(relative) ?? null, after: sha(text) }))
-    if (files.some(({ relative, before }) => this.#read(relative) !== before)) throw new UserError('檔案在重寫期間被改過，沒有套用')
+    if (files.some(({ relative, before }) => this.#read(relative) !== before)) throw new UserError('Files changed during the rewrite. Not applied')
     fs.mkdirSync(this.backups, { recursive: true, mode: 0o700 })
     const backup = path.join(this.backups, `${Date.now()}.json`)
     fs.writeFileSync(backup, JSON.stringify({ ids, files }), { flag: 'wx', mode: 0o600 })
@@ -167,9 +167,9 @@ export class Rewriter {
   }
 
   undo() {
-    if (this.job?.state === 'running') throw new UserError('正在重寫，請等這次完成', 409)
+    if (this.job?.state === 'running') throw new UserError('A rewrite is already running. Wait for it to finish', 409)
     const last = this.last()
-    if (!last) throw new UserError('檔案之後又改過，不能自動復原', 409)
+    if (!last) throw new UserError('Files changed after the rewrite, so it cannot be undone automatically', 409)
     for (const { relative, before } of last.files) this.#put(relative, before)
     fs.renameSync(last.file, last.file + '.undone')
     this.job = null

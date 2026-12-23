@@ -3,7 +3,7 @@ import { promptOf, tidy } from '/prompt.js'
 import { configure, rendererFor } from '/render.js'
 import { fields, safeStorage, Store } from '/store.js'
 
-const SCORES = { 1: '不可用', 2: '要大改', 3: '小改可用', 4: '可直接用' }
+const SCORES = { 1: 'Unusable', 2: 'Needs major work', 3: 'Needs small fixes', 4: 'Ready to use' }
 
 const md = configure(new MarkdownIt({ html: false, linkify: false }))
 
@@ -51,14 +51,14 @@ function paint(code) {
 }
 async function draw(figure) {
   const { code } = figure.dataset
-  figure.append(el('p', { className: 'drawing' }, '圖表繪製中…'))
+  figure.append(el('p', { className: 'drawing' }, 'Drawing diagram…'))
   const { svg, width, error } = await paint(code)
-  if (error) return figure.replaceChildren(el('p', { className: 'note' }, '圖表語法有誤，無法顯示'), el('pre', {}, `${error}\n\n${code}`))
-  const image = () => el('img', { src: 'data:image/svg+xml,' + encodeURIComponent(svg), alt: '圖表', width })
-  figure.replaceChildren(el('button', { type: 'button', title: '放大', 'aria-label': '放大圖表', onclick: () => {
+  if (error) return figure.replaceChildren(el('p', { className: 'note' }, 'This diagram has a syntax error and cannot be shown.'), el('pre', {}, `${error}\n\n${code}`))
+  const image = () => el('img', { src: 'data:image/svg+xml,' + encodeURIComponent(svg), alt: 'Diagram', width })
+  figure.replaceChildren(el('button', { type: 'button', title: 'Enlarge', 'aria-label': 'Enlarge diagram', onclick: () => {
     const big = image()
     big.width = Math.max(width * 1.35, 900)
-    $('zoom').replaceChildren(el('button', { type: 'button', 'aria-label': '關閉', title: '關閉', onclick: () => $('zoom').close() }, '✕'), big)
+    $('zoom').replaceChildren(el('button', { type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => $('zoom').close() }, '✕'), big)
     $('zoom').showModal()
   } }, image()))
 }
@@ -68,7 +68,7 @@ let judge
 function setOrder(value) {
   judge = value
   document.documentElement.dataset.order = judge ? 'judge' : 'read'
-  $('order').textContent = judge ? '改成先讀答案' : '改成先看評分'
+  $('order').textContent = judge ? 'Show answer first' : 'Show score first'
 }
 setOrder(local.get('order') === 'judge')
 
@@ -80,9 +80,9 @@ async function call(method, path, data) {
   try {
     response = await fetch(path, { method, headers: { 'X-Token': token, ...(data && { 'Content-Type': 'application/json' }) }, body: data && JSON.stringify(data) })
   } catch {
-    throw new Error(!store.edits.size ? '服務已停止，請重新開啟這個工具。'
-      : store.allStored() ? '服務已停止。修改暫存在這個瀏覽器，重新開啟後會恢復；重要內容請先複製。'
-        : '服務已停止，而且有修改無法暫存。請先複製內容，不要關閉這一頁。')
+    throw new Error(!store.edits.size ? 'The server has stopped. Please reopen this tool.'
+      : store.allStored() ? 'The server has stopped. Your edits are kept in this browser and will return when you reopen the tool. Copy anything important first.'
+        : 'The server has stopped and some edits could not be kept. Copy them before closing this page.')
   }
   const result = await response.json()
   if (!response.ok) throw Object.assign(new Error(result.error), { status: response.status, data: result })
@@ -106,7 +106,7 @@ const copy = (label, text) => el('button', { type: 'button', className: 'copy', 
   event.preventDefault()
   event.stopPropagation()
   const { target } = event
-  navigator.clipboard.writeText(text()).then(() => { target.textContent = '已複製'; setTimeout(() => { target.textContent = label }, 1500) }, () => say('無法複製，請手動選取。'))
+  navigator.clipboard.writeText(text()).then(() => { target.textContent = 'Copied'; setTimeout(() => { target.textContent = label }, 1500) }, () => say('Could not copy. Please select the text yourself.'))
 } }, label)
 
 function change(n, patch) {
@@ -114,10 +114,10 @@ function change(n, patch) {
   touched = n
   marks()
   renewAction(n)
-  if (!store.allStored()) say('瀏覽器無法暫存，請記得保存。')
+  if (!store.allStored()) say('This browser cannot keep unsaved edits. Remember to save.')
 }
 
-const STATES = { done: '已定稿', dirty: '未保存', wrong: '格式有誤', stale: '需複查' }
+const STATES = { done: 'approved', dirty: 'unsaved', wrong: 'invalid', stale: 'to recheck' }
 function marks() {
   const { suite, current } = store
   const group = suite.cases.find(item => item.id === current?.id)?.group
@@ -126,22 +126,22 @@ function marks() {
     // 換分組時停在同一題，例如 L2 換到 M2。
     const same = items.find(item => item.id.slice(1) === current?.id.slice(1)) ?? items[0]
     const alert = ['dirty', 'wrong', 'stale'].find(state => items.some(item => item.answers.some(answer => store.state(item.id, answer) === state)))
-    return el('button', { type: 'button', 'aria-pressed': name === group, title: alert ? `有${STATES[alert]}的答案` : '', onclick: () => name !== group && load(same.id) },
+    return el('button', { type: 'button', 'aria-pressed': name === group, title: alert ? `Has answers ${STATES[alert]}` : '', onclick: () => name !== group && load(same.id) },
       name, alert && name !== group && el('span', { className: 'dots' }, el('i', { className: alert })))
   }))
   $('cases').replaceChildren(...suite.cases.filter(item => item.group === group).map(item => {
     const states = item.answers.map(answer => store.state(item.id, answer))
     const count = name => states.filter(state => state === name).length
-    const label = [`${count('done')}/${states.length} 已定稿`, ...['dirty', 'wrong', 'stale'].filter(count).map(name => `${count(name)} 份${STATES[name]}`)].join('，')
-    return el('button', { type: 'button', title: label, 'aria-label': `${item.id}，${label}`, 'aria-current': item.id === current?.id, onclick: () => load(item.id) },
+    const label = [`${count('done')}/${states.length} approved`, ...['dirty', 'wrong', 'stale'].filter(count).map(name => `${count(name)} ${STATES[name]}`)].join(', ')
+    return el('button', { type: 'button', title: label, 'aria-label': `${item.id}, ${label}`, 'aria-current': item.id === current?.id, onclick: () => load(item.id) },
       item.id, el('span', { className: 'dots' }, ...states.map(state => el('i', { className: state }))))
   }))
   // 這一題都定稿後，才出現往下一題的按鈕。
   const at = suite.cases.findIndex(item => item.id === current?.id)
   const next = [...suite.cases.slice(at + 1), ...suite.cases.slice(0, at)].find(item => !store.complete(item))
   if (at >= 0 && store.complete(suite.cases[at])) $('cases').append(next
-    ? el('button', { type: 'button', className: 'next', onclick: () => load(next.id) }, `下一題 ${next.id} →`)
-    : el('span', { className: 'next all' }, '✓ 全部完成'))
+    ? el('button', { type: 'button', className: 'next', onclick: () => load(next.id) }, `Next: ${next.id} →`)
+    : el('span', { className: 'next all' }, '✓ All done'))
 }
 
 async function load(id) {
@@ -155,13 +155,22 @@ async function load(id) {
 }
 
 async function save(n, status) {
+  if (status === 'confirmed') {
+    const { score, reason } = values(n), missing = [score == null && 'a score', !reason.trim() && 'a reason'].filter(Boolean)
+    if (missing.length) {
+      store.notes.set(key(n), `Add ${missing.join(' and ')} before approving.`)
+      refresh(n)
+      if (score != null) card(n).querySelector('.reason').focus()
+      return
+    }
+  }
   const { id } = store.current, { turn } = store, name = key(n), before = saved(n).meta.status
   const outcome = await store.save(n, status)
-  if (outcome === 'busy') return say('上一次保存還沒完成，請稍後再按一次。', true)
+  if (outcome === 'busy') return say('Still saving. Please try again in a moment.', true)
   marks()
-  if (outcome === 'saved') say(status === 'confirmed' ? '已定稿' : before === 'confirmed' ? '已改回草稿' : '已保存', true)
+  if (outcome === 'saved') say(status === 'confirmed' ? 'Approved' : before === 'confirmed' ? 'Back to draft' : 'Saved', true)
   if (store.current.id !== id) {
-    if (outcome !== 'saved') say(`${id} 第 ${n} 份沒有保存，請回到該題查看。`)
+    if (outcome !== 'saved') say(`${id} answer ${n} was not saved. Go back to it to see why.`)
     return
   }
   // 讀到新題目再請使用者決定。使用者若已選了別題，就等回到這一題時再讀。
@@ -177,13 +186,13 @@ async function save(n, status) {
 function action(n) {
   const { meta, stale } = saved(n)
   const button = (text, className, status) => el('button', { type: 'button', className: 'go ' + className, disabled: !status, onclick: () => save(n, status) }, text)
-  if (store.edits.has(key(n))) return button('保存', 'save', 'draft')
-  if (stale) return Object.assign(button('重新定稿', 'stale', 'confirmed'), { title: '定稿後題目或背景有變，請再看一次' })
-  if (meta.status !== 'confirmed') return button('定稿', '', 'confirmed')
+  if (store.edits.has(key(n))) return button('Save', 'save', 'draft')
+  if (stale) return Object.assign(button('Approve again', 'stale', 'confirmed'), { title: 'The question or context changed after approval. Please review again.' })
+  if (meta.status !== 'confirmed') return button('Approve', '', 'confirmed')
   const undo = button('', 'done', 'draft')
-  undo.title = '改回草稿'
-  undo.setAttribute('aria-label', '已定稿，按一下改回草稿')
-  undo.append(el('span', {}, '✓ 已定稿'), el('span', {}, '改回草稿'))
+  undo.title = 'Back to draft'
+  undo.setAttribute('aria-label', 'Approved. Click to go back to draft')
+  undo.append(el('span', {}, '✓ Approved'), el('span', {}, 'Back to draft'))
   return undo
 }
 
@@ -193,8 +202,8 @@ const cancel = n => el('button', { type: 'button', className: 'cancel', hidden: 
   open.delete(key(n))
   refresh(n)
   marks()
-  say('已取消修改', true)
-} }, '取消修改')
+  say('Changes discarded', true)
+} }, 'Discard')
 function renewAction(n) {
   card(n)?.querySelector('.cancel')?.replaceWith(cancel(n))
   card(n)?.querySelector('.go')?.replaceWith(action(n))
@@ -248,10 +257,10 @@ function fit(area) {
 
 function build(n) {
   const answer = saved(n), now = values(n), name = key(n)
-  const root = el('article', { 'aria-label': `第 ${n} 份` })
+  const root = el('article', { 'aria-label': `Answer ${n}` })
   root.dataset.n = n
   if (answer.broken) {
-    root.append(el('p', { className: 'note' }, `answers/${name}.md：${answer.problems.join('；')}`))
+    root.append(el('p', { className: 'note' }, `answers/${name}.md: ${answer.problems.join('; ')}`))
     return root
   }
   if (store.conflicts.has(name)) {
@@ -262,22 +271,22 @@ function build(n) {
   const editing = open.has(name), ai = answer.meta.ai_score
   const toggle = () => { if (editing) open.delete(name); else open.add(name); refresh(n); if (!editing) { const area = card(n).querySelector('textarea.text'); area.setSelectionRange(0, 0); area.focus({ preventScroll: true }); area.scrollTop = 0 } }
   let text
-  if (editing) text = el('textarea', { className: 'text', value: now.body, spellcheck: false, 'aria-label': '答案', oninput: () => change(n, { body: text.value }) })
+  if (editing) text = el('textarea', { className: 'text', value: now.body, spellcheck: false, 'aria-label': 'Answer', oninput: () => change(n, { body: text.value }) })
   else { text = preview(now.body); text.ondblclick = event => { if (!event.target.closest('summary')) toggle() } }
-  const reason = el('textarea', { className: 'reason', title: '評語，點一下看全文或修改', rows: 1, value: now.reason, placeholder: '為什麼給這個分數？', 'aria-label': '理由',
+  const reason = el('textarea', { className: 'reason', title: 'Reason. Click to read or edit it', rows: 1, value: now.reason, placeholder: 'Why this score?', 'aria-label': 'Reason',
     oninput: () => { change(n, { reason: reason.value }); fit(reason) }, onfocus: () => fit(reason), onblur: () => fit(reason), onmouseenter: () => fit(reason), onmouseleave: () => fit(reason) })
 
   // 複製和編輯都是針對答案，所以和答案放在一起。
-  root.append(el('div', { className: 'answer' }, el('div', { className: 'tools' }, el('span', {}, '答案'),
-    copy('複製', () => values(n).body),
-    el('button', { type: 'button', className: 'pen', title: editing ? '看排版後的樣子，還不會保存' : '編輯全文', 'aria-label': editing ? '預覽' : '編輯全文', 'aria-pressed': editing, onclick: toggle }, editing ? '預覽' : '✎ 編輯')), text))
+  root.append(el('div', { className: 'answer' }, el('div', { className: 'tools' }, el('span', {}, 'Answer'),
+    copy('Copy', () => values(n).body),
+    el('button', { type: 'button', className: 'pen', title: editing ? 'See it formatted. This does not save' : 'Edit answer', 'aria-label': editing ? 'Preview' : 'Edit answer', 'aria-pressed': editing, onclick: toggle }, editing ? 'Preview' : '✎ Edit')), text))
   const foot = el('div', { className: 'foot' })
-  if (answer.problems.length) foot.append(el('p', { className: 'note' }, `需要修正：${answer.problems.join('；')}`))
+  if (answer.problems.length) foot.append(el('p', { className: 'note' }, `Needs fixing: ${answer.problems.join('; ')}`))
   if (store.notes.has(name)) foot.append(el('p', { className: 'note', role: 'alert' }, store.notes.get(name)))
   foot.append(el('div', { className: 'rate' },
-    pick('score', '分數', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value} 分：${word}${Number(value) === ai ? '（AI 建議）' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => { change(n, { score }); card(n).querySelector('.unrated')?.remove() }),
-    now.score == null && el('span', { className: 'unrated' }, '還沒評分')),
-    ...judge ? [el('label', { className: 'why' }, '評語', reason)] : [el('div', { className: 'last' }, el('label', { className: 'why' }, '評語', reason), cancel(n), action(n))])
+    pick('score', 'Score', Object.entries(SCORES).map(([value, word]) => [Number(value), `${value}: ${word}${Number(value) === ai ? ' (AI suggestion)' : ''}`, value, Number(value) === ai && el('i', { className: 'ai' })]), now.score, score => { change(n, { score }); card(n).querySelector('.unrated')?.remove() }),
+    now.score == null && el('span', { className: 'unrated' }, 'Not scored')),
+    ...judge ? [el('label', { className: 'why' }, 'Reason', reason)] : [el('div', { className: 'last' }, el('label', { className: 'why' }, 'Reason', reason), cancel(n), action(n))])
   // 畫面由上到下就是工作順序，Tab 鍵也照這個順序走。
   if (judge) { root.prepend(foot); root.append(el('div', { className: 'last' }, cancel(n), action(n))) } else root.append(foot)
   return root
@@ -288,19 +297,19 @@ function versus(n) {
   const name = key(n), now = store.conflicts.get(name), mine = values(n)
   const file = now.broken ? { body: now.body } : fields(now)
   const row = (title, a, b) => el('tr', { className: a === b ? '' : 'differs' }, el('th', { scope: 'row' }, title), el('td', {}, String(a ?? '—')), el('td', {}, String(b ?? '—')))
-  const status = { draft: '草稿', confirmed: '已定稿' }
+  const status = { draft: 'Draft', confirmed: 'Approved' }
   return [
-    el('p', { className: 'note', role: 'alert' }, '沒有保存：檔案已在別處改過。'),
+    el('p', { className: 'note', role: 'alert' }, 'Not saved: the file was changed somewhere else.'),
     el('p', { className: 'note' },
-      el('button', { type: 'button', onclick: event => navigator.clipboard.writeText(mine.body).then(() => { event.target.textContent = '已複製' }, () => say('無法複製，請手動選取。')) }, '複製我的全文'),
-      el('button', { type: 'button', onclick: () => { store.discard(name); load(store.current.id) } }, '放棄我的，改用檔案版本')),
+      el('button', { type: 'button', onclick: event => navigator.clipboard.writeText(mine.body).then(() => { event.target.textContent = 'Copied' }, () => say('Could not copy. Please select the text yourself.')) }, 'Copy my answer'),
+      el('button', { type: 'button', onclick: () => { store.discard(name); load(store.current.id) } }, 'Discard mine and use the file')),
     el('div', { className: 'text doc versus' },
       el('table', {},
-        el('tr', {}, el('th', {}), el('th', { scope: 'col' }, '檔案版本'), el('th', { scope: 'col' }, '我的版本')),
-        row('狀態', status[now.meta.status], store.edits.has(name) ? '未保存' : status[saved(n).meta.status]),
-        row('分數', file.score, mine.score),
-        row('理由', file.reason, mine.reason),
-        file.body === mine.body ? row('全文', '相同', '相同') : row('全文', file.body, mine.body))),
+        el('tr', {}, el('th', {}), el('th', { scope: 'col' }, 'File'), el('th', { scope: 'col' }, 'Mine')),
+        row('Status', status[now.meta.status], store.edits.has(name) ? 'Unsaved' : status[saved(n).meta.status]),
+        row('Score', file.score, mine.score),
+        row('Reason', file.reason, mine.reason),
+        file.body === mine.body ? row('Answer', 'Same', 'Same') : row('Answer', file.body, mine.body))),
   ]
 }
 
@@ -313,8 +322,8 @@ function render() {
   const more = Boolean(current.source.trim())
   if (more && current.answers.some(({ n }) => store.renewed.has(key(n)))) $('brief').open = true
   $('brief').querySelector('summary').replaceChildren(el('span', { className: 'title' }, current.description && el('small', {}, current.description), current.question), el('span', { className: 'side' },
-    el('button', { type: 'button', className: 'change', onclick: event => { event.preventDefault(); event.stopPropagation(); editInput() } }, '✎ 修改 input'),
-    copy('複製提示詞', () => current.prompt),
+    el('button', { type: 'button', className: 'change', onclick: event => { event.preventDefault(); event.stopPropagation(); editInput() } }, '✎ Edit input'),
+    copy('Copy prompt', () => current.prompt),
     el('span', { className: 'open' })))
   $('brief').querySelector('div').textContent = current.source
   // 題目最多顯示兩行。沒有背景時，題目放不下才需要展開。
@@ -324,7 +333,7 @@ function render() {
   $('brief').classList.toggle('plain', !more)
   $('brief').classList.toggle('bare', !more && !long)
   $('brief').open = was && (more || long)
-  $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `還沒有答案。在對話中說「$bench-review 起草 ${suite.suite} ${current.id}」。`)])
+  $('main').replaceChildren(...current.answers.length ? current.answers.map(({ n }) => build(n)) : [el('p', {}, `No answers yet. In the chat, say: $bench-review draft ${suite.suite} ${current.id}`)])
   widen()
   for (const area of $('main').querySelectorAll('.reason')) fit(area)
   showJob()
@@ -344,7 +353,7 @@ function editInput() {
     const ids = scope === 'all' ? current.shared : [current.id]
     const unsaved = [...store.edits.keys()].filter(name => ids.includes(name.split('/')[0])).length
     const done = suite.cases.filter(item => ids.includes(item.id)).flatMap(item => item.answers).filter(answer => answer.status === 'confirmed').length
-    if ((unsaved || done) && !confirm(`${[unsaved && `${unsaved} 份還沒保存的修改會消失`, done && `${done} 份已定稿的答案會換成新草稿`].filter(Boolean).join('，')}。要繼續嗎？`)) return
+    if ((unsaved || done) && !confirm(`${[unsaved && `Unsaved edits that will be lost: ${unsaved}.`, done && `Approved answers that will become new drafts: ${done}.`].filter(Boolean).join(' ')} Continue?`)) return
     try { job = await call('POST', '/api/rewrite', { id: current.id, basis: current.basis, question: question.value, source: source.value, scope }) } catch (error) { note.textContent = error.message; return }
     $('input').close()
     showJob()
@@ -352,37 +361,37 @@ function editInput() {
   }
   const many = current.shared.length > 1
   $('input').replaceChildren(
-    el('label', {}, '題目', question),
-    el('label', {}, '背景', source),
-    many && el('p', { className: 'hint' }, `背景由 ${current.shared.join('、')} 共用。只重寫 ${current.id} 時，其他題不變。`) || '',
-    el('p', { className: 'hint' }, '完整提示詞就是：題目、空一行、背景。'),
+    el('label', {}, 'Question', question),
+    el('label', {}, 'Context', source),
+    many && el('p', { className: 'hint' }, `${current.shared.join(', ')} share this context. Rewriting only ${current.id} leaves the others unchanged.`) || '',
+    el('p', { className: 'hint' }, 'The full prompt is the question, a blank line, then the context.'),
     note,
     el('div', { className: 'acts' },
-      copy('複製提示詞', () => promptOf({ question: tidy(question.value).trim(), source: tidy(source.value).trimEnd() })),
-      el('button', { type: 'button', onclick: () => $('input').close() }, '取消'),
-      many && el('button', { type: 'button', className: 'go', onclick: () => submit('all') }, `${current.shared.length} 題都重寫`),
-      el('button', { type: 'button', className: 'go save', onclick: () => submit('one') }, `重寫 ${current.id} 的答案`)))
+      copy('Copy prompt', () => promptOf({ question: tidy(question.value).trim(), source: tidy(source.value).trimEnd() })),
+      el('button', { type: 'button', onclick: () => $('input').close() }, 'Cancel'),
+      many && el('button', { type: 'button', className: 'go', onclick: () => submit('all') }, `Rewrite all ${current.shared.length} questions`),
+      el('button', { type: 'button', className: 'go save', onclick: () => submit('one') }, `Rewrite ${current.id} answers`)))
   $('input').showModal()
 }
 
 let job, watching
 function showJob() {
-  const running = job?.state === 'running', name = job?.ids.length > 2 ? `${job.ids.length} 題` : job?.ids.join('、')
+  const running = job?.state === 'running', name = job?.ids.length > 2 ? `${job.ids.length} questions` : job?.ids.join(', ')
   $('main').inert = Boolean(running && job.ids.includes(store.current?.id))
   const button = (text, onclick) => el('button', { type: 'button', onclick }, text)
   const act = path => async () => { try { await call('POST', path) } catch (error) { say(error.message) } }
-  $('job').replaceChildren(...running ? [`AI 正在重寫 ${name}，完成 ${job.done}/${job.ids.length}，已經 ${job.seconds} 秒。寫完才會替換。`, button('取消', act('/api/rewrite/cancel'))]
-    : job?.state === 'failed' ? [`${job.error}。input 和答案都沒有改動。`, button('知道了', () => { job = null; showJob() })]
-      : job?.state === 'done' ? [`已重寫 ${name}。`,
-        ...job.undo ? [button('復原成之前的內容', async () => {
-          if ([...store.edits.keys()].some(name => job.ids.includes(name.split('/')[0])) && !confirm('還沒保存的修改會消失。要復原嗎？')) return
+  $('job').replaceChildren(...running ? [`AI is rewriting ${name}: ${job.done}/${job.ids.length} done, ${job.seconds}s. Nothing is replaced until it finishes.`, button('Cancel', act('/api/rewrite/cancel'))]
+    : job?.state === 'failed' ? [`${job.error}. The input and answers were not changed.`, button('OK', () => { job = null; showJob() })]
+      : job?.state === 'done' ? [`Rewrote ${name}.`,
+        ...job.undo ? [button('Undo rewrite', async () => {
+          if ([...store.edits.keys()].some(name => job.ids.includes(name.split('/')[0])) && !confirm('Unsaved edits will be lost. Undo the rewrite?')) return
           const { ids } = job
           try { await call('POST', '/api/rewrite/undo') } catch (error) { return say(error.message) }
           job = null
           await renew(ids)
-          say('已復原', true)
+          say('Rewrite undone', true)
         })] : [],
-        button('知道了', () => { job = null; showJob() })] : [])
+        button('OK', () => { job = null; showJob() })] : [])
 }
 // 答案已換新，這些題目的舊修改不再適用。
 async function renew(ids) {
@@ -409,17 +418,17 @@ $('order').onclick = () => {
 }
 $('reload').onclick = async () => {
   $('more').open = false
-  if (store.edits.size && !confirm('放棄所有未保存的修改？')) return
+  if (store.edits.size && !confirm('Discard all unsaved edits?')) return
   store.discardAll()
   open.clear()
   await start(store.current?.id)
 }
 $('stop').onclick = async () => {
-  if (store.edits.size && !confirm('放棄未保存的修改並結束？')) return
+  if (store.edits.size && !confirm('Discard unsaved edits and quit?')) return
   try { await call('POST', '/api/stop') } catch (error) { return say(error.message) }
   store.discardAll()
   clearInterval(ping)
-  $('main').replaceChildren(el('p', {}, '已結束，可以關閉這一頁。'))
+  $('main').replaceChildren(el('p', {}, 'Stopped. You can close this page.'))
   document.querySelector('header').remove(); $('brief').remove(); $('job').remove()
 }
 // 平常靠暫存恢復；只有暫存失敗時才在離開前攔下。
@@ -433,7 +442,7 @@ addEventListener('keydown', event => {
     // 焦點不在任何一欄時，保存最後改過的那一份。
     const n = Number(document.activeElement.closest('article')?.dataset.n) || touched
     if (n && store.edits.has(key(n)) && !store.conflicts.has(key(n))) save(n, 'draft')
-    else say('沒有要保存的修改', true)
+    else say('Nothing to save', true)
   }
 })
 const ping = setInterval(() => { call('POST', '/api/ping').catch(error => say(error.message)) }, 60_000)
@@ -441,9 +450,9 @@ const ping = setInterval(() => { call('POST', '/api/ping').catch(error => say(er
 async function start(id) {
   try {
     store.suite = await call('GET', '/api/suite')
-    document.title = `${store.suite.suite} 答案修訂`
+    document.title = `${store.suite.suite} answer review`
     const { found, extra } = store.restore()
-    if (await load(id ?? store.suite.cases[0].id) && found) say(`已恢復 ${found} 份還沒保存的修改` + (extra ? `；另有 ${extra} 份較舊的暫存，下次開啟時恢復` : ''), true)
+    if (await load(id ?? store.suite.cases[0].id) && found) say(`Restored unsaved edits: ${found}` + (extra ? `. Older copies, restored next time you open: ${extra}` : ''), true)
   } catch (error) { say(error.message) }
 }
 start().then(async () => {

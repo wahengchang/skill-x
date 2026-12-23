@@ -15,9 +15,9 @@ const sha = value => createHash('sha256').update(value).digest('hex')
 
 export function parseAnswer(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
-  if (!match) throw new UserError('缺少開頭的 --- 欄位區')
+  if (!match) throw new UserError('missing the opening --- metadata block')
   const meta = YAML.parse(match[1])
-  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new UserError('欄位區格式不正確')
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new UserError('invalid metadata block')
   return { meta, body: match[2] }
 }
 
@@ -60,13 +60,13 @@ export function updateAnswer(text, patch, body) {
     const candidate = `---${eol}${next}${eol}---${eol}${nextBody}`
     if (right(candidate)) return candidate
   }
-  throw new UserError('這個檔案的欄位用了特殊的 YAML 寫法，自動修改會影響其他欄位。請直接修改檔案', 422)
+  throw new UserError('This file uses YAML that cannot be edited safely here. Edit the file directly', 422)
 }
 
 export const newAnswer = ({ body, score, reason }) => {
   const meta = { status: 'draft', score, ai_score: score, reason: String(reason).trim() }, text = String(body).replace(/\r\n?/g, '\n').replace(/\n*$/, '\n')
   const wrong = problems({ ...meta, status: 'confirmed', basis: '-' }, text)
-  if (wrong.length) throw new UserError('AI 的答案不能用：' + wrong.join('；'))
+  if (wrong.length) throw new UserError('AI returned an unusable answer: ' + wrong.join('; '))
   return `---\n${YAML.stringify(meta, { lineWidth: 0 })}---\n${text}`
 }
 
@@ -94,21 +94,21 @@ export function replaceInputs(text, changes) {
   })
   let next
   try { next = document.toString({ lineWidth: 0 }) } catch { /* 下面一起處理 */ }
-  if (!next || !isDeepStrictEqual(YAML.parse(next), want)) throw new UserError('dev.yaml 用了特殊的寫法，請直接修改檔案', 422)
+  if (!next || !isDeepStrictEqual(YAML.parse(next), want)) throw new UserError('dev.yaml uses YAML that cannot be edited safely here. Edit the file directly', 422)
   return next
 }
 
 export function problems(meta, body) {
   const out = []
   const score = value => Number.isInteger(value) && value >= 1 && value <= 4
-  if (!STATUS.includes(meta.status)) out.push('status 須為 draft 或 confirmed')
+  if (!STATUS.includes(meta.status)) out.push('status must be draft or confirmed')
   // 草稿可以還沒評分，定稿才要求分數和理由都有。
   const final = meta.status === 'confirmed'
-  if (meta.score == null ? final : !score(meta.score)) out.push(meta.score == null ? '還沒評分' : 'score 須為 1–4 的整數')
-  if (meta.reason != null && typeof meta.reason !== 'string') out.push('reason 須為文字，請在檔案中加上引號')
-  else if (final && !meta.reason?.trim()) out.push('理由不可空白')
-  if (!body.trim()) out.push('答案不可空白')
-  if (meta.status === 'confirmed' && !meta.basis) out.push('定稿缺少 basis')
+  if (meta.score == null ? final : !score(meta.score)) out.push(meta.score == null ? 'not scored' : 'score must be a whole number from 1 to 4')
+  if (meta.reason != null && typeof meta.reason !== 'string') out.push('reason must be text; add quotes in the file')
+  else if (final && !meta.reason?.trim()) out.push('reason is empty')
+  if (!body.trim()) out.push('answer is empty')
+  if (meta.status === 'confirmed' && !meta.basis) out.push('approved answer has no basis')
   return out
 }
 
@@ -189,14 +189,14 @@ export class Suite {
 
   save(id, n, input) {
     const item = this.case(id)
-    if (!this.numbers(id).includes(n)) throw new UserError('沒有這份答案', 404)
+    if (!this.numbers(id).includes(n)) throw new UserError('Answer not found', 404)
     const text = this.read(`answers/${id}/${n}.md`)
     const now = this.answer(item, n, text)
-    if (now.broken) throw new UserError('檔案格式有誤，請先直接修正檔案', 409)
-    if (now.hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: now })
+    if (now.broken) throw new UserError('The file is invalid. Fix the file directly first', 409)
+    if (now.hash !== input.hash) throw new UserError('The file changed while you were editing. Not saved', 409, { current: now })
 
     if (input.status === 'confirmed' && input.basis !== item.basis) throw new UserError('題目或背景剛更新過。請看過上方的新內容，再定稿一次。', 409, { basis: true })
-    if (typeof input.reason !== 'string' || typeof input.body !== 'string') throw new UserError('理由和答案須為文字', 422)
+    if (typeof input.reason !== 'string' || typeof input.body !== 'string') throw new UserError('Reason and answer must be text', 422)
 
     const { body } = input
     // 理由沒動過就保留原文，包括前後空白。
@@ -207,7 +207,7 @@ export class Suite {
 
     const next = updateAnswer(text, patch, body)
     this.write(`answers/${id}/${n}.md`, next, () => {
-      if (this.answer(item, n).hash !== input.hash) throw new UserError('檔案在你編輯期間被改過，沒有保存', 409, { current: this.answer(item, n) })
+      if (this.answer(item, n).hash !== input.hash) throw new UserError('The file changed while you were editing. Not saved', 409, { current: this.answer(item, n) })
     })
     return this.answer(item, n)
   }

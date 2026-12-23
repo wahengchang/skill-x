@@ -176,11 +176,11 @@ test('網頁無法修正的欄位錯誤不會被定稿覆寫', () => {
     const text = `---\nstatus: draft\nscore: 3\n${bad}\n---\n結尾\n`
     fs.writeFileSync(file(), text)
     assert.equal(current().broken, true)
-    assert.throws(() => suite.save('S01', 1, input({ status: 'confirmed' })), /直接修正檔案/)
+    assert.throws(() => suite.save('S01', 1, input({ status: 'confirmed' })), /Fix the file directly/)
     assert.equal(fs.readFileSync(file(), 'utf8'), text)
   }
   fs.writeFileSync(file(), formatAnswer(DRAFT, BODY))
-  assert.throws(() => suite.save('S01', 1, input({ reason: { a: 1 } })), /須為文字/)
+  assert.throws(() => suite.save('S01', 1, input({ reason: { a: 1 } })), /must be text/)
 })
 
 test('只改有變動的部分：註解、CRLF、尾端空行與理由空白都保留', () => {
@@ -212,7 +212,7 @@ test('不影響其他欄位：錨點、別名、長數字與型別標籤', () =>
   const save = patch => suite.save('S01', 1, input({ score: 3, reason: 'abc', body: 'body\n', ...patch }))
   for (const head of ['score: &n 3\nai_score: *n\nreason: abc', 'score: 3\nreason: &r abc\norigin: *r', 'score: !!str "3"\nreason: abc']) {
     const text = write(head)
-    assert.throws(() => save({ score: 2, reason: 'xyz' }), error => error.code === 422 && /特殊的 YAML/.test(error.message))
+    assert.throws(() => save({ score: 2, reason: 'xyz' }), error => error.code === 422 && /cannot be edited safely/.test(error.message))
     assert.equal(fs.readFileSync(file(), 'utf8'), text)
   }
   const alias = write('ai_score: &n 3\nscore: *n\nreason: abc')
@@ -348,11 +348,11 @@ test('重寫失敗、取消、途中檔案被改，都不會動到檔案', async
   assert.equal((await send('PUT', '/api/answer', { data: input() })).status, 409)
   await send('POST', '/api/rewrite/cancel')
   await rewriter.job.finished
-  assert.equal(rewriter.status().error, '已取消')
+  assert.equal(rewriter.status().error, 'Cancelled')
   ask = async () => { fs.appendFileSync(file(), '外部修改\n'); return three(1) }
   await rewrite()
   await rewriter.job.finished
-  assert.match(rewriter.status().error, /被改過/)
+  assert.match(rewriter.status().error, /Files changed during/)
   assert.deepEqual(tree(), { ...before, 'answers/S01/1.md': before['answers/S01/1.md'] + '外部修改\n' })
 })
 
@@ -450,9 +450,9 @@ test('草稿可以先存一半，定稿才要求分數和理由', () => {
   const half = patch => input({ score: undefined, reason: '', body: '答案\n', ...patch })
   suite.save('S01', 1, half())
   assert.equal(fs.readFileSync(file(), 'utf8'), '---\nstatus: draft\n---\n答案\n')
-  assert.throws(() => suite.save('S01', 1, half({ status: 'confirmed' })), /還沒評分；理由不可空白/)
+  assert.throws(() => suite.save('S01', 1, half({ status: 'confirmed' })), /not scored.*reason is empty/)
   suite.save('S01', 1, half({ score: 3 }))
-  assert.throws(() => suite.save('S01', 1, half({ score: 3, status: 'confirmed' })), /理由不可空白/)
+  assert.throws(() => suite.save('S01', 1, half({ score: 3, status: 'confirmed' })), /reason is empty/)
   assert.equal(suite.save('S01', 1, half({ score: 3, reason: '好', status: 'confirmed' })).meta.status, 'confirmed')
 })
 

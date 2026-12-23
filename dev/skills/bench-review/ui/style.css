@@ -43,10 +43,10 @@ nav .all{padding:5px 10px;color:var(--good)}
 #brief{padding:0 16px 14px;font-size:14px}
 #brief>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 14px;border-radius:8px;background:var(--card);font-size:16px}
 #brief .open{flex:none;color:var(--soft);font-size:14px}
-#brief .open::before{content:"背景 ▾"}
-#brief.plain .open::before{content:"全文 ▾"}
+#brief .open::before{content:"Context ▾"}
+#brief.plain .open::before{content:"Show all ▾"}
 #brief.bare .open,#brief.plain>div{display:none}
-#brief[open] .open::before{content:"收起 ▴"}
+#brief[open] .open::before{content:"Collapse ▴"}
 #brief>summary:hover .open{color:var(--ink)}
 #brief .side{flex:none;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
 #brief .change:hover{color:var(--ink)}
