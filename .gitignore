@@ -4,3 +4,9 @@
 /skills/orchestration/
 .DS_Store
 draft_*
+/.agents/skills/promptfoo/
+/.agents/skills/gepa/
+/.agents/skills/bench-review/
+/.agents/.setup-dev-skills.*/
+/benchmarks/*/runs/
+/benchmarks/*/private/

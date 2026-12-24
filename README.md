@@ -37,6 +37,10 @@ npx skills update -g ai-x
 
 M2 桌面版的 `sync-helper` 每五分鐘檢查 GitHub `main`。兩台各自從 GitHub 取得相同提交，更新 `ai-x`、`crew-x`、`grill-me`、`say-x`。M2 睡眠時暫停調度，Mini 離線時等恢復後補同步。手動修改的副本會保留，等 Owner 決定如何處理。排程與安裝說明由 orca-bots 維護。
 
+## 維護者評測工具
+
+[開發用 skills 速查指南](dev/README.md)說明如何在本機載入三個開發用 skills。一般安裝只包含上表六項。
+
 ## 授權
 
-`crew-x` 隨附[原始 MIT 授權及署名](skills/crew-x/references/LICENSE.md)。其餘內容暫無額外授權聲明。
+`crew-x` 隨附[原始 MIT 授權及署名](skills/crew-x/references/LICENSE.md)。開發工具的來源及授權見[速查指南](dev/README.md#上游來源)。其餘內容暫無額外授權聲明。
