@@ -1,0 +1,93 @@
+{
+  "version": "orders-dev@2",
+  "sha256": {
+    "design.json": "38f66b8852c4d1bc3f8655768097483c910ca4a97717a27a1672c8736231e8f7",
+    "criteria.json": "ea4997aa3b9a0255d4458b288c4bf00d736508b8c85cc579e05ad1b65388f291",
+    "rubric.txt": "5eaada206788c453b41a34d49371b1413be587bc395c94a48a3b65aa1644ae19",
+    "judge.schema.json": "c314a25d99c63e2d4202c014328533afc06b05c022e7a5f37dfadb7d6ced0653",
+    "calibration.json": "f9a07188549b1e451191404b96505b2e326ca6fbd58481d3733d54fe68f0bd14",
+    "screen.cjs": "007fc65a683b813fff3c0c3f50f6ebc4194c49fb14b553df1466eea7ab3b84af",
+    "core.mjs": "84f6c2d7f67ec8beac301b86eb0913accab5c897a4d13a8eee22838bc04d0832",
+    "run.mjs": "3ec715dae907d70bfe94caaeff93427ff770c9cca1054acb89cb719a12bf587e",
+    "package.json": "378c5c1928baf2b075d8a2106da953c506dec94956e0e5ed85cf9db67bf67151",
+    "package-lock.json": "ba3e86158078b0b838d4a364dbafdda46ece0e58e61ce3eec49dc62f6ab4db16",
+    "../cases/dev.yaml": "430e685629f7febb912cecabfcc3f844df98ac5c341e1e9f34f7797a84c64945",
+    "../examples/calibration.json": "5c1208c8dc205a25a6c9b460193aa47ab928c1bdbdab82ec0af7a5a71c23e6a5",
+    "../../../skills/say-x/SKILL.md": "9898d475e1317edd982baa0a15cd465d13a4f2494d9e59589535b29bb2fa8465"
+  },
+  "questions": [
+    {
+      "id": "say-x/S01@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "light",
+      "depth_basis": "explicit",
+      "prompt_sha256": "85b6708fc5b0e35373eb2d395f10195a1f10b8a75636cb09780371b8bfc89443"
+    },
+    {
+      "id": "say-x/S02@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "medium",
+      "depth_basis": "explicit",
+      "prompt_sha256": "fe9963c17c8b2ea6851ce3fe788fdd43dfdbe0e3eb7d2ecd3b747391b8e444d1"
+    },
+    {
+      "id": "say-x/S03@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "heavy",
+      "depth_basis": "explicit",
+      "prompt_sha256": "39f3cf26847512f51ec0f0dd5a238e21b5cc601fcd6ab48d2718cbd257e8fc31"
+    },
+    {
+      "id": "say-x/S04@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "medium",
+      "depth_basis": "default",
+      "prompt_sha256": "c7970d935bb459181f941872784b67169c8c7d99da8c0e7a614aa667a3ca1bc6"
+    },
+    {
+      "id": "say-x/S05@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "heavy",
+      "depth_basis": "explicit",
+      "prompt_sha256": "fe075de4c86b733e877cc61672ef6a4de8d584afef7f9dbc4c0dcf0d6001c917"
+    },
+    {
+      "id": "say-x/S06@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "light",
+      "depth_basis": "explicit",
+      "prompt_sha256": "a1b18449e8af3f93cf17eeee7114c2a4196ca6031e4a09b46a562bc17fe7085f"
+    },
+    {
+      "id": "say-x/S07@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "medium",
+      "depth_basis": "explicit",
+      "prompt_sha256": "bce6e20201878a4c02b7949bce953d081628825ccae093a4889a4a7ab10ca8db"
+    },
+    {
+      "id": "say-x/S08@1",
+      "split": "dev",
+      "source": "orders@1",
+      "difficulty": null,
+      "target_depth": "heavy",
+      "depth_basis": "explicit",
+      "prompt_sha256": "e294916bdf13f67b583ff91941b6e92deed814ab0b69e30bbb44295dea0ffe84"
+    }
+  ],
+  "source_sha256": "a359bf9193fceb3a0ef1c798a4d518347b023be1953dc6a51ef86bf1afe1eec2"
+}

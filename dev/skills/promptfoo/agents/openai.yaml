@@ -1,0 +1,7 @@
+interface:
+  display_name: 'Promptfoo Evals'
+  short_description: 'Write and QA Promptfoo eval suites'
+  default_prompt: 'Use $promptfoo to write and run a focused eval for my already configured target.'
+
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,165 @@
+---
+name: bench-review
+description: 使用者明確呼叫 $bench-review 時，為 benchmarks 題目起草多份不同品質的答案與分數，或打開本機網頁讓使用者修訂、定稿，或盲選兩個版本。
+---
+
+# 答案起草與修訂
+
+AI 起草答案和建議分數，使用者在本機網頁修改，定稿後隨 Git 維護。每份答案是 `benchmarks/<suite>/answers/<題號>/<編號>.md`，檔案是唯一來源，網頁只是編輯介面。
+
+## 開啟網頁
+
+在專案內執行本 skill 目錄的 `scripts/open.sh`，會開啟列表頁：左邊選題組，右邊列出題目和每份的分數，使用者自己點要評的題目。加上題組名稱（`scripts/open.sh <suite>`）會先選好該題組。需要 Node.js 22.20 以上。整個專案共用一個網址，會重用已啟動的服務；有 Orca 時直接開頁，否則把印出的網址交給使用者。網址含本次服務的密碼，不要寫進檔案。
+
+- **不要另寫頁面、複製題組或修改介面。** 三份答案並排是使用者的固定要求；兩個版本的盲選用下面的 `--pairs`。現有功能不夠時，先告訴使用者缺什麼。
+- git 讀不到時仍可評分和保存，只有重寫題目會停用。照提示告訴使用者原因，不要自行修復 `.git`。
+
+## 兩份答案盲選
+
+要比較同一題的兩個版本，但不想先知道哪份是誰寫的，就用盲選。答案要先產生好，這個工具不執行模型。
+
+```sh
+scripts/open.sh --pairs <批次目錄>           # 開啟或接續，重開也用同一行
+scripts/open.sh --pairs <批次目錄> --check   # 只檢查資料和進度
+node scripts/pairs.mjs <紀錄檔> --read       # 讀紀錄，新舊格式都可以，不會改檔
+```
+
+使用者每題點一次「A 比較好」「B 比較好」「差不多」或「兩個都不行」，存好就換到下一題。標籤和評語都是選填。揭曉前可以改選，選完最後一題就揭曉，之後唯讀。**揭曉前不要讀 `votes/`，也不要在對話中透露哪份是哪個版本。**
+
+輸入是 `<批次目錄>/batch.json`，範例見 [examples/pairs](examples/pairs/README.md)：
+
+```json
+{
+  "format": 1,
+  "id": "round-1",
+  "title": "頁面標題，可省略",
+  "versions": { "old": "原版", "new": "候選版" },
+  "pairs": [{
+    "id": "L1",
+    "mode": "light",
+    "title": "換題選單的短名，可省略",
+    "question": "題目",
+    "source": "背景，可省略",
+    "answers": {
+      "old": { "file": "answers/L1-old.md", "model": "模型識別" },
+      "new": { "file": "answers/L1-new.md", "model": "模型識別" }
+    }
+  }]
+}
+```
+
+- `file` 是批次目錄內的相對路徑，原文照存，不加檔頭。每題剛好兩個版本，不同題可以比較不同的版本。
+- `title`、`mode`、`question`、`source` 和批次標題在揭曉前就看得到，答案內文也照原樣顯示，不要在裡面寫出版本或模型。
+- 第一次開啟時抽 A/B 並固定。題目、背景、答案、版本或模型之後改過，就會拒絕開啟；換一個新的 `id` 才會開始新的一輪，舊紀錄保留。
+
+輸出是 `<批次目錄>/votes/<id>.json`，不會改答案、人工分數或定稿：
+
+| 欄位 | 內容 |
+| --- | --- |
+| `batch`、`basis`、`round` | 批次、整批內容的摘要、這一輪的識別碼 |
+| `items.<題號>.A/B` | 對應的 `version`、`name`、`model`、原答摘要 `hash` |
+| `votes.<題號>` | 目前的票：`choice`（`A`、`B`、`tie`、`neither`）、`feedback`、`at`、`rev` |
+| `history` | 每一次送出的內容，依時間排列 |
+| `revealed` | 揭曉時間，未揭曉是 `null` |
+
+`feedback` 依對象 `A`、`B`、`overall` 分開，各有選填的 `tags` 和 `comment`，沒填就沒有該欄位。標籤代號見 `ui/pair-terms.js`。`tie` 和 `neither` 分開統計，都不算任何版本獲勝，也不要換算成分數。
+
+舊版三選項紀錄（只有 `A`、`B`、`tie`，沒有 `format`）用 `--read` 讀取，會轉成同樣的形狀並標示 `legacy: true`。舊檔不能接著投票。未揭曉的舊檔沒有版本對照，`items` 是空的。
+
+## 重新評分
+
+已評過的答案隨時可以重評：點進題目，改分數或理由，按 Save，再按 Approve。檔案只留最新的結果。
+
+- 評分標準改了，就修改題組的 `rubric.md`。受影響的定稿會標示「Approve again」，列表頁的「Re-check」會列出這些題目。
+- 使用者想不受舊分數影響（盲評）時，用 `scripts/open.sh` 開列表頁，請他先在 ⋯ 選單按「Hide previous scores」，再點進題目。舊分數、理由和 AI 建議分會收起，重新填好才能定稿。評完前不要在對話中透露舊分數。
+
+檢查格式和定稿進度用 `scripts/open.sh <suite> --check`。草稿、舊檔缺欄、失效定稿和異常的舊建議分會列出提示。評測整組前執行 `scripts/open.sh <suite> --ready`。只評一題時加上相同題號，例如 `scripts/open.sh score-x-topics --ready W1`。預檢失敗就停。這些檢查皆不啟動網頁，也不轉換或保存答案。
+
+## 支援新格式
+
+題組若不是 `cases/dev.yaml`，`open.sh <題組>` 會找符合的 adapter，把題目和答案轉到 `benchmarks/<題組>-review/` 再開啟。之後每次開啟只補新的題目和答案。沒有對應的分數就留空，網頁會顯示「Not scored」。
+
+遇到新格式才新增一個 `adapters/<名稱>.mjs`，並列入 `adapters/index.mjs`：
+
+```js
+export const name = 'my-format'
+export const detect = files => files.has('questions.json')
+export const read = files => files.json('questions.json').map(({ no, ask, text, replies }) => ({
+  id: 'Q' + no, question: ask, source: text, answers: replies,   // 可另加 description、group
+}))
+```
+
+- 原始檔案只讀不寫。adapter 只拿得到 `has`、`list`、`text`、`json` 四個讀取功能。
+- 不讀保留題或驗證題。
+- 已轉入的題目和答案不覆寫，因為使用者可能已經評過。遇到同號人工題或編號超過 99 時停止。匯入中斷後用同一來源重開原題組，工具會依 source.json 的 pending 繼續。若來源或目標已變更，先核對差異，保留人工內容，不可直接刪除續作紀錄。已移除的目標題在沒有新答案時略過並提示；同題有新答案時停止，請先核對題版並恢復對應題目。
+
+答案的顯示方式在 `ui/render.js`，由上往下找第一個符合的，目前有 JSON、純文字、Markdown 與 Mermaid。要新增就在清單加一項，輸出必須先跳脫。
+
+## 建立題組
+
+題組放在專案的 `benchmarks/<suite>/`。編輯只需要題目和答案。新草稿必寫 `status`、`score`、`ai_score`、`reason` 和非空正文。匯入尚未評分時後三欄填 `null`。舊檔仍可讀，未提供的分數不補零。
+
+```yaml
+# cases/dev.yaml
+- description: 登入與 session   # 名稱，可省略
+  group: light                  # 分組，可省略；要用就每題都寫
+  vars:
+    id: L1                      # 一個大寫字母加數字
+    question: $say-x light      # 受測者收到的呼叫或題目
+    source: 貼在後面的長背景    # 可省略
+```
+
+```markdown
+---
+status: draft
+score: 3
+ai_score: 3
+reason: 事實正確，但結尾重複前文。
+---
+答案全文
+```
+
+受測者收到的完整提示詞是 `question`、空一行、`source`，在網頁按「Copy prompt」就能取得。題組裡的答案是評分範例，不是執行結果；要優化 skill，必須另外用同一段提示詞真的執行，再依這些範例評分。
+
+`score` 的意思：4 可直接用，3 小改可用，2 要大改，1 不可用。`ai_score` 是起草時的建議分數，之後不改，用來比較 AI 與使用者的判斷。定稿時工具寫入 `basis`（題目與背景）及 `approval_hash`（題組、題號、編號、題版、正文、分數、建議分、理由、README.md 和 rubric.md）。網頁、重寫範例及評測前檢查會核對摘要。變更這些內容或舊定稿缺摘要時，須由使用者重新檢視及定稿。摘要能偵測一般異動，不能證明操作身分。
+
+有 `group` 時，網頁上方會出現分組切換，並停在相同編號的題目，例如 `L1`、`M1`、`H1`。
+
+## 評測前檢查與結果核對
+
+先在題組根目錄寫好非空白的 `rubric.md`，說明評分條件及量尺，再讓人審核範例。規則檔和說明檔的內容都會影響版本，換行格式除外。檢查只驗結構和版本，判法是否正確仍需人工確認。
+
+- `--ready` 讀取開發題，每題預設至少一份有效定稿。草稿不計入。格式錯誤或過期待複查的定稿會攔截。成功輸出 JSON 清單，包含 suite、id、basis、rules、scale、references、version，沒有答案正文。清單交由評測管理端保存，不交給受測者。
+- 外部執行端可用 `new Suite(root, name).ready({ scale: [0, 1], minReferences: 0 })` 指定評閱量尺及所需範例數。預設量尺 [1,2,3,4]。編輯器的教學範例仍用 1–4 分。重寫功能的起草數量不限制評測。執行時保存該題 suite、id、version、runId 及原答 body。
+- 寫回前以相同選項重讀 `suite.ready()`，呼叫 `scripts/review.mjs` 的 `validateReview(current, run, review, history)`。review 帶相同 suite、id、version、runId，另附唯一 reviewId、原答文字 UTF-8 SHA-256 十六進位 answerHash、score、reason、rater。history 傳既有評閱陣列。失配會拋錯，成功回傳獨立評閱，交由呼叫者追加並確保 ID 唯一。校準預期另存。此工具不執行模型、不寫評閱歷史，由外部評測器負責執行和保存。skill-x 的 `benchmarks/score-x/live.mjs` 使用 `--suite score-x-topics` 讀取管理資料。題組模式可用 `ready({caseId: 'W1'})` 限定單題。固定計畫模式則使用逐項布林判讀，`score: null`，不套用 1–4 分。
+
+
+除上述 `approval_hash`、`rubric.md` 及既有規約外，不要另加欄位或評分檔。確實需要時，先向使用者說明誰會讀它、用來做什麼決定。
+
+## 起草答案
+
+1. 讀題目、背景、受測 skill 的說明，以及同一題組已定稿的答案、分數和理由。題組共用的限制寫在它的 `README.md`。只處理 `dev.yaml` 內的題目，不讀 `cases/holdout.yaml` 和 `private/`。
+2. 每題三份，品質要有明顯差距。有實際模型回答時，原文照錄為其中一份，不修改原報告。
+3. 較差的答案要像真實會犯的錯，例如順序顛倒、捏造規格、箭頭方向錯誤、過度冗長。避免一看就知道是亂寫的內容。
+4. 給 1–4 分，`score` 與 `ai_score` 填相同值。理由指出具體位置或錯誤，讓使用者能核對；太長或太短也寫在這裡。
+5. 一律標為 `draft`。只有使用者能定稿。既有檔案可能已被使用者修改，未經要求不覆寫。
+6. 執行 `--check`，再打開網頁。
+
+## 修改 input
+
+使用者在網頁按「Edit input」，換掉題目或背景後送出，本機的 `claude` 會重寫答案、分數和理由。這會用到使用者的 Claude 額度，內容會送到 Claude。
+
+- AI 全部寫完才替換檔案；失敗或取消就完全不動。
+- 背景由多題共用時，可以只重寫這一題，或全部一起重寫。
+- 新答案一律是草稿。只有有效定稿會當成評分範例，然後被換掉。
+- 換掉的內容備份在 Git 目錄的 `bench-review-<suite>.backup/`。檔案沒再改過時，可以按「復原」。
+
+## 使用定稿
+
+已定稿的答案、分數和理由就是評分範例：4 分作正例，1–2 分作反例。草稿或標示「Approve again」的答案不作為評測依據。
+
+提交前先執行 `--check`，列出尚未定稿的項目。repo 若是公開的，提醒使用者推送後內容會公開。使用者要求時才提交。
+
+## 更新工具後
+
+在 skill-x repo 根目錄執行 `node --test dev/skills/bench-review/test/*.test.mjs`，通過後用 `scripts/install-bench-review.sh --replace` 更新已安裝的副本。套件來源見 [vendor/README.md](vendor/README.md)。

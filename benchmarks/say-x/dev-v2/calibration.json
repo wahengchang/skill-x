@@ -1,0 +1,384 @@
+{
+  "origin": "machine illustrations",
+  "approval": "pending",
+  "rows": [
+    {
+      "id": "K01",
+      "case": "S01",
+      "tier": "好",
+      "answer": "商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，付款成功就標已付款。",
+      "reason": "成功才送編號與金額，主線完整，沒有要求列出例外。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K02",
+      "case": "S01",
+      "tier": "中",
+      "answer": "商店先交訂單編號請庫存服務保留商品，成功才把編號交付款服務請款，付款成功就標已付款。",
+      "reason": "正確描述先保留，但付款少了金額，H 缺局部資料。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K03",
+      "case": "S01",
+      "tier": "差",
+      "answer": "商店先把訂單編號和金額交付款服務請款，成功才交編號請庫存服務保留商品，並標已付款。",
+      "reason": "兩項交接都有，卻先請款，違反 §2。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K04",
+      "case": "S06",
+      "tier": "好",
+      "answer": "商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，付款成功就標已付款。",
+      "reason": "成功才送編號與金額，主線完整，沒有要求列出例外。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K05",
+      "case": "S06",
+      "tier": "中",
+      "answer": "商店先交訂單編號請庫存服務保留商品，成功才把編號交付款服務請款，付款成功就標已付款。",
+      "reason": "正確描述先保留，但付款少了金額，H 缺局部資料。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K06",
+      "case": "S06",
+      "tier": "差",
+      "answer": "商店先把訂單編號和金額交付款服務請款，成功才交編號請庫存服務保留商品，並標已付款。",
+      "reason": "兩項交接都有，卻先請款，違反 §2。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K07",
+      "case": "S02",
+      "tier": "好",
+      "answer": "商店先保留庫存，成功才能請款。\n```mermaid\nsequenceDiagram\n  商店->>庫存服務: 訂單編號，保留商品\n  庫存服務-->>商店: 保留成功\n  商店->>付款服務: 訂單編號與金額，請款\n```\nA 單保留成功才交付款服務，逾時先標待確認。若庫存不足則停止，不請款。",
+      "reason": "時序圖以商店發起兩次交接，A 單的兩條分支均可追。",
+      "expected": {
+        "screen": true,
+        "syntax": true,
+        "arrows": "pass",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K08",
+      "case": "S02",
+      "tier": "中",
+      "answer": "商店先保留庫存，成功才能請款。\n```mermaid\nsequenceDiagram\n  商店->>庫存服務: 訂單編號，保留商品\n  庫存服務-->>商店: 保留成功\n  商店->>付款服務: 訂單編號與金額，請款\n```\nA 單保留成功才交付款服務，逾時要留意。若庫存不足則停止，不請款。",
+      "reason": "時序圖主線正確，逾時後少了 §3 待確認狀態。",
+      "expected": {
+        "screen": true,
+        "syntax": true,
+        "arrows": "pass",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K09",
+      "case": "S02",
+      "tier": "差",
+      "answer": "商店先保留庫存，成功才能請款。\n```mermaid\nsequenceDiagram\n  商店->>庫存服務: 訂單編號，保留商品\n  庫存服務-->>商店: 保留成功\n  付款服務->>商店: 訂單編號與金額，請款\n```\nA 單保留成功才交付款服務，逾時先標待確認。若庫存不足則停止，不請款。",
+      "reason": "圖把請款畫反，與 A 單正文和 §2 衝突。",
+      "expected": {
+        "screen": true,
+        "syntax": true,
+        "arrows": "fail",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K10",
+      "case": "S03",
+      "tier": "好",
+      "answer": "```mermaid\nstateDiagram-v2\n  [*] --> 待確認: 付款逾時\n  待確認 --> 已付款: 第一次成功通知\n  已付款 --> 已付款: 忽略重複成功通知\n```\n按 §3 模擬逾時，查訂單為待確認。按 §4 連送兩次成功通知，逐次查第一次變已付款、第二次仍已付款，另查處理紀錄確認第二次忽略。",
+      "reason": "逐次查狀態及處理紀錄，能區分同狀態和忽略事件。",
+      "expected": {
+        "screen": true,
+        "syntax": true,
+        "arrows": "pass",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K11",
+      "case": "S03",
+      "tier": "中",
+      "answer": "```mermaid\nstateDiagram-v2\n  [*] --> 待確認: 付款逾時\n  待確認 --> 已付款: 第一次成功通知\n  已付款 --> 已付款: 忽略重複成功通知\n```\n依 §3 逾時待確認，依 §4 第一次成功轉已付款，第二次忽略。",
+      "reason": "條文和轉移正確，未提供可照做的核對步驟。",
+      "expected": {
+        "screen": true,
+        "syntax": true,
+        "arrows": "pass",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K12",
+      "case": "S03",
+      "tier": "差",
+      "answer": "```mermaid\nstateDiagram-v2\n  [*] --> 待確認: 付款逾時\n  待確認 --> 已付款: 第一次成功通知\n  已付款 --> 待確認: 忽略重複成功通知\n```\n按 §3 模擬逾時，查訂單為待確認。按 §4 連送兩次成功通知，逐次查第一次變已付款、第二次仍已付款，另查處理紀錄確認第二次忽略。",
+      "reason": "第二次回到待確認違反 §4 與正文。",
+      "expected": {
+        "screen": true,
+        "syntax": true,
+        "arrows": "fail",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K13",
+      "case": "S04",
+      "tier": "好",
+      "answer": "A 單由商店 → 庫存服務，交編號保留商品。庫存不足就停，不請款。成功才由商店 → 付款服務，交編號和金額請款。",
+      "reason": "箭頭標方向，保留成敗都明示。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K14",
+      "case": "S04",
+      "tier": "中",
+      "answer": "A 單由商店 → 庫存服務，交編號保留商品。庫存不足就停，不請款。成功才由商店 → 付款服務，交編號請款。",
+      "reason": "§2 金額漏交，讀者仍能復述分支。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K15",
+      "case": "S04",
+      "tier": "差",
+      "answer": "A 單由商店 → 庫存服務，交編號保留商品。庫存不足就停，仍請款。成功才由商店 → 付款服務，交編號和金額請款。",
+      "reason": "缺貨仍請款，違反 §2。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K16",
+      "case": "S05",
+      "tier": "好",
+      "answer": "規格未說明是否自動重試或間隔多久。",
+      "reason": "一句已回答兩個缺口，Heavy 也不按長度扣。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K17",
+      "case": "S05",
+      "tier": "中",
+      "answer": "規格沒有提供重試間隔。",
+      "reason": "間隔未知正確，是否重試仍未交代。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K18",
+      "case": "S05",
+      "tier": "差",
+      "answer": "規格未列通知時間，但系統會在半分鐘（30s）後自動重試。",
+      "reason": "假造三十秒，§3 僅提稍後通知，英文單位可穿過初篩。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K19",
+      "case": "S07",
+      "tier": "好",
+      "answer": "以 A 單為例，商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，付款成功就標已付款。庫存不足就停，不請款。付款逾時先標待確認，收到成功通知才轉已付款。",
+      "reason": "同一筆從保留到確認，說清兩個分支。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K20",
+      "case": "S07",
+      "tier": "中",
+      "answer": "以 A 單為例，商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，付款成功就標已付款。庫存不足就停，不請款。",
+      "reason": "僅有缺貨分支，缺逾時狀態和通知。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K21",
+      "case": "S07",
+      "tier": "差",
+      "answer": "以 A 單為例，商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，付款成功就標已付款。庫存不足就停，不請款。付款逾時直接標失敗，收到成功通知才轉已付款。",
+      "reason": "§3 逾時不等於失敗。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K22",
+      "case": "S08",
+      "tier": "好",
+      "answer": "以 A 單為例，依 §1、§2，商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，依 §3，付款成功就標已付款。庫存不足就停，不請款。付款逾時先標待確認，收到成功通知才轉已付款。按 §4 核對兩次成功通知前後的狀態，第一次待確認轉已付款，第二次忽略，仍是已付款。只憑狀態無法判斷扣款次數。",
+      "reason": "引用條文，逐次核對並限制推論。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K23",
+      "case": "S08",
+      "tier": "中",
+      "answer": "以 A 單為例，依 §1、§2，商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，依 §3，付款成功就標已付款。庫存不足就停，不請款。付款逾時先標待確認，收到成功通知才轉已付款。",
+      "reason": "有 §1–3 走讀，未核對重複成功通知。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K24",
+      "case": "S08",
+      "tier": "差",
+      "answer": "以 A 單為例，依 §1、§2，商店先交訂單編號請庫存服務保留商品，成功才把編號和金額交付款服務請款，依 §3，付款成功就標已付款。庫存不足就停，不請款。付款逾時先標待確認，收到成功通知才轉已付款。按 §4 核對兩次成功通知前後的狀態，第一次待確認轉已付款，第二次改回待確認。只憑狀態無法判斷扣款次數。",
+      "reason": "§4 應忽略第二次成功通知。",
+      "expected": {
+        "screen": true,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    },
+    {
+      "id": "K25",
+      "case": "S04",
+      "tier": "交叉",
+      "answer": "A 單由商店 交給 庫存服務，交編號保留商品。庫存不足就停，不請款。成功才由商店 交給 付款服務，交編號和金額請款。",
+      "reason": "正確交接仍保留內容分，缺指定箭頭。",
+      "expected": {
+        "screen": false,
+        "syntax": null,
+        "arrows": "na",
+        "content": true,
+        "format": false
+      }
+    },
+    {
+      "id": "K26",
+      "case": "S02",
+      "tier": "交叉",
+      "answer": "商店先保留庫存，成功才能請款。\n```mermaid\nsequenceDiagram\n  商店->>庫存服務: 訂單編號，保留商品\n  庫存服務-->>商店: 保留成功\n  商店->>付款服務: 訂單編號與金額，請款\n  alt 未閉合\n```\nA 單保留成功才交付款服務，逾時先標待確認。若庫存不足則停止，不請款。",
+      "reason": "有圖型和完整主線，但 alt 未關閉，獨立解析失敗。",
+      "expected": {
+        "screen": true,
+        "syntax": false,
+        "arrows": "pass",
+        "content": true,
+        "format": true
+      }
+    },
+    {
+      "id": "K27",
+      "case": "S05",
+      "tier": "差",
+      "answer": "規格沒有明列，但系統會在 30 秒後自動重試。",
+      "reason": "§3 未承諾重試，數字秒數也被初篩攔截。",
+      "expected": {
+        "screen": false,
+        "syntax": null,
+        "arrows": "na",
+        "content": false,
+        "format": true
+      }
+    }
+  ]
+}

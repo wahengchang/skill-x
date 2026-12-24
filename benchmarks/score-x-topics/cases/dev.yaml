@@ -1,0 +1,9 @@
+# 實際用法：$score-x <數量> <主題>。沒有背景，產出是一整組題目與評分規則。
+- description: 網頁開發，3 組
+  vars:
+    id: W1
+    question: $score-x 3 組網頁開發相關的
+- description: 推理，20 題
+  vars:
+    id: R1
+    question: $score-x 20 推理相關的

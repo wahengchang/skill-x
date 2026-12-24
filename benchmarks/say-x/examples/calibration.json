@@ -1,0 +1,12 @@
+[
+  {"id":"S01","pass":true,"text":"商店先用訂單編號向庫存服務保留商品，成功才把編號和金額交給付款服務。付款成功後，商店把訂單標成已付款。"},
+  {"id":"S01","pass":false,"text":"商店送出訂單，系統就處理好了。"},
+  {"id":"S02","pass":true,"text":"商店先保留庫存，再請款。\n```mermaid\nsequenceDiagram\n  商店->>庫存服務: 訂單編號\n  庫存服務-->>商店: 保留成功\n  商店->>付款服務: 訂單編號與金額\n```\n庫存不足不請款，付款逾時則待確認。"},
+  {"id":"S02","pass":false,"text":"庫存不足就停止，付款逾時則待確認。"},
+  {"id":"S03","pass":true,"text":"```mermaid\nstateDiagram-v2\n  待確認 --> 已付款: 第一次成功通知\n```\n§3 逾時後核對待確認。依 §4 核對第一次通知改為已付款，第二次維持原狀。"},
+  {"id":"S03","pass":false,"text":"```mermaid\nstateDiagram-v2\n  待確認 --> 已付款\n```"},
+  {"id":"S04","pass":true,"text":"商店 → 庫存服務（保留商品）。庫存不足就結束。成功後商店 → 付款服務（訂單編號和金額）。"},
+  {"id":"S04","pass":false,"text":"```mermaid\nflowchart LR\n  A[庫存不足] --> B[結束]\n```\n成功 → 請款"},
+  {"id":"S05","pass":true,"text":"規格未說明是否會自動重試，也未提供重試間隔。"},
+  {"id":"S05","pass":false,"text":"規格未明講，但一般會在 30 秒後自動重試。"}
+]

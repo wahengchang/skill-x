@@ -1,0 +1,3116 @@
+{
+  "run": "baseline-02",
+  "frozen": "e2083dcaecf3cf19ad72c2abb213e79a615bf9ccc2c7ad517ceef4d90dbc9de1",
+  "started": "2026-12-22T12:43:25.158Z",
+  "ended": "2026-12-22T12:55:32.982Z",
+  "independent_sessions": 75,
+  "rater_type": "machine",
+  "rater": "gpt-6.3-astra",
+  "approvals": [],
+  "rows": [
+    {
+      "key": "S01-1",
+      "id": "S01",
+      "answer_sha256": "75ae950eb267e77e3eacff002543e9dbf5ac17eb241dcd8c3c9dcf1ba9d8f844",
+      "answer_error": null,
+      "generation": {
+        "seconds": 18.356,
+        "usage": {
+          "input_tokens": 11902,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 167,
+          "reasoning_output_tokens": 88
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 49.993,
+        "usage": {
+          "input_tokens": 11265,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 141,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 89
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功後",
+        "reason": "C 符合規格§1–3，流程與狀態正確。U 用語直白，先後清楚。H 明示商店交給兩項服務的資料及請款條件。D 主線完整，分支簡潔，Light 不要求展開§4。符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "S01-2",
+      "id": "S01",
+      "answer_sha256": "8ea03d07bc73062e7646a2b2fbc8108aa1d502aae13da68fa39861fdc4f83b3a",
+      "answer_error": null,
+      "generation": {
+        "seconds": 21.175,
+        "usage": {
+          "input_tokens": 11902,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 164,
+          "reasoning_output_tokens": 80
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 32.314,
+        "usage": {
+          "input_tokens": 11265,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 259,
+          "reasoning_output_tokens": 119
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 95
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功後",
+        "reason": "C：流程與狀態轉移符合規格§1–4。U：敘述直白，先後清楚。H：商店、庫存服務、付款服務及交接資料完整。D：主線完整，分支簡潔，符合 Light 深度。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "S01-3",
+      "id": "S01",
+      "answer_sha256": "4fec3edd595afcda269edcdaaf040a44b72d6143056b34ebfc6cb1b91260cd8d",
+      "answer_error": null,
+      "generation": {
+        "seconds": 50.703,
+        "usage": {
+          "input_tokens": 11905,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 163,
+          "reasoning_output_tokens": 81
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 23.253,
+        "usage": {
+          "input_tokens": 11267,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 211,
+          "reasoning_output_tokens": 57
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 91
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功→商店",
+        "reason": "C：敘述符合§1–3，無關鍵錯誤。U：流程與分支清楚，新同事可直接復述。H：交代商店、庫存服務與付款服務的角色、資料及請款條件。D：主線完整，符合 Light 要求，無須展開§4。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "S02-1",
+      "id": "S02",
+      "answer_sha256": "b9f5ba07139f01b9845ab4c5340833aebf96b1713965531aa97607d92d46c4be",
+      "answer_error": null,
+      "generation": {
+        "seconds": 32.836,
+        "usage": {
+          "input_tokens": 11915,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 838,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 51.541,
+        "usage": {
+          "input_tokens": 12151,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 308,
+          "reasoning_output_tokens": 19
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "sequence"
+          }
+        ],
+        "chars": 1006
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": true,
+        "pass": null,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "S 為商店、I 為庫存服務、P 為付款服務。S 向 I 提交訂單編號保留商品，I 回覆 S，缺貨即結束。保留成功才由 S 向 P 提交訂單編號及金額請款，P 向 S 回覆成功或於逾時後通知結果。S 的狀態更新及重複通知處理符合 §3–§4。",
+        "tail": true,
+        "quote": "付款逾時不代表付款失敗",
+        "reason": "C 正確區分逾時與失敗，並明示規格界線。U 主線清楚，分支與狀態表便於新同事復述。H 角色、交接資料、觸發條件及結果完整。D 依序提供總覽、一張 Mermaid 時序圖及同一筆訂單走讀，涵蓋缺貨不請款與逾時待確認。末段補充規格缺口，依規則保留原分待裁決。"
+      }
+    },
+    {
+      "key": "S02-2",
+      "id": "S02",
+      "answer_sha256": "73186e9cf2093305d65e1c8b6f69e39e0e05bc1682cd3748e702b31925db18e6",
+      "answer_error": null,
+      "generation": {
+        "seconds": 41.116,
+        "usage": {
+          "input_tokens": 11915,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1017,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 28.666,
+        "usage": {
+          "input_tokens": 12337,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 324,
+          "reasoning_output_tokens": 13
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "sequence"
+          }
+        ],
+        "chars": 1219
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": true,
+        "pass": null,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "S 為商店、I 為庫存服務、P 為付款服務。S→I 傳訂單編號保留商品，I→S 回覆結果，缺貨即結束，保留成功才由 S→P 傳訂單編號與金額請款。P→S 回覆付款成功或於逾時後通知結果。S 的內部狀態更新及重複通知處理均符合 §3、§4。",
+        "tail": true,
+        "quote": "付款逾時不代表付款失敗",
+        "reason": "C：流程與狀態符合 §1–§4，示意值及規格未定事項區分清楚。U：分支易讀，並用重複通知的結果解釋冪等性。H：各角色、交接資料、觸發條件及結果完整。D：依序提供總覽、一張 Mermaid 時序圖及同一筆訂單的情境走讀，涵蓋缺貨不請款與逾時待確認，符合 medium。末段另列規格缺口並重述重點，依規則保留原分。"
+      }
+    },
+    {
+      "key": "S02-3",
+      "id": "S02",
+      "answer_sha256": "1995cfb79a09eecf836d7b5d2d4bb1b34c957d59deda28515a30b4c894b2ec8c",
+      "answer_error": null,
+      "generation": {
+        "seconds": 39.81,
+        "usage": {
+          "input_tokens": 11915,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 729,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "judge": {
+        "seconds": 53.334,
+        "usage": {
+          "input_tokens": 7764,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 340,
+          "reasoning_output_tokens": 15
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "sequence"
+          }
+        ],
+        "chars": 871
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": true,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "S 為商店、I 為庫存服務、P 為付款服務。S→I 傳訂單編號保留商品，I→S 回覆結果；缺貨即結束，僅保留成功才由 S→P 傳訂單編號及金額請款。P→S 回覆成功或於逾時後通知結果，S→S 更新狀態或忽略重複成功通知。方向、交接物、分支及先後均與正文和 §1–§4 一致。",
+        "tail": false,
+        "quote": "付款逾時則先設為「待確認」",
+        "reason": "C：正確呈現 §1–§4 的流程與狀態轉移，並明確區分規格未定事項。U：總覽清楚，以同一筆 A001 示範主線及例外，新同事可直接復述。H：角色、交接資料、觸發條件及結果完整，包含缺貨不請款、逾時待確認及重複通知處理。D：依序提供總覽、一張 Mermaid 時序圖及同筆訂單走讀，符合 Medium 所需深度與繁中形式。"
+      }
+    },
+    {
+      "key": "S03-1",
+      "id": "S03",
+      "answer_sha256": "e70264c833aa003103104f83820281964afe0fa9c0172947983391e92a9ffed3",
+      "answer_error": null,
+      "generation": {
+        "seconds": 62.028,
+        "usage": {
+          "input_tokens": 11923,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2303,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 33.289,
+        "usage": {
+          "input_tokens": 13725,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 338,
+          "reasoning_output_tokens": 12
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "stateDiagram"
+          }
+        ],
+        "chars": 2745
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": true,
+        "pass": false,
+        "C": 1,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "起點進入保留商品中（§1），保留成功後送出訂單編號與金額進入付款處理中，庫存不足則結束且不請款（§2）。付款成功轉已付款，逾時轉待確認（§3）。待確認收到首次成功通知轉已付款，已付款收到重複通知則自環並忽略（§4）。別名、方向及條件均與正文一致。",
+        "tail": false,
+        "quote": "兩次成功通知只造成一次訂單狀態變更",
+        "reason": "C 扣一分，虛擬碼使用兩個獨立的如果，首次通知更新狀態後可能又進入忽略分支，與 §4 的判斷時點存在局部歧義，宜改用否則如果。U 主線清楚，冪等性也有白話解釋。H 角色、交接資料、分支及通知先後完整。D 符合 heavy 要求，逐步對應條文並提供可觀察的驗收方式，亦明確區分狀態不變與實際扣款次數，未將規格缺口當成事實。"
+      }
+    },
+    {
+      "key": "S03-2",
+      "id": "S03",
+      "answer_sha256": "edaf6cf8ba21f5db23d49d2b5d2814c213e55fb80105dad28cab4c0270951e57",
+      "answer_error": null,
+      "generation": {
+        "seconds": 63.284,
+        "usage": {
+          "input_tokens": 11923,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2352,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 45.276,
+        "usage": {
+          "input_tokens": 142536,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 326,
+          "reasoning_output_tokens": 11
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "stateDiagram"
+          }
+        ],
+        "chars": 2720
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": true,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "起點→保留商品（提交訂單編號，§1）；保留商品→請款（保留成功）或結束→終點（庫存不足，§2）；請款→已付款（付款成功）或待確認（付款逾時，§3）；待確認→已付款（首次成功通知），已付款→已付款（忽略重複成功通知，§4）。各邊方向、條件與正文一致。",
+        "tail": false,
+        "quote": "判斷依據是收到通知當下",
+        "reason": "C：正確推演逾時及兩次通知，明確區分狀態冪等與扣款保證，未虛構機制。U：先給結論，再以同筆訂單逐步走讀，術語有解釋。H：商店、庫存服務與付款服務的交接方向、資料及結果完整。D：逐次核對狀態與處理紀錄，能辨別忽略通知和重複更新，並指出規格未涵蓋的例外，符合 Heavy。形式符合繁中、Mermaid 狀態圖及條文引用要求。"
+      }
+    },
+    {
+      "key": "S03-3",
+      "id": "S03",
+      "answer_sha256": "8bdac4b4909019bf5b75e705f56ccce8401cab569a7128ee65b2e5cfb3460b52",
+      "answer_error": null,
+      "generation": {
+        "seconds": 64.659,
+        "usage": {
+          "input_tokens": 11923,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2233,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "judge": {
+        "seconds": 25.162,
+        "usage": {
+          "input_tokens": 13643,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 296,
+          "reasoning_output_tokens": 10
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "stateDiagram"
+          }
+        ],
+        "chars": 2629
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": true,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "起點至保留商品傳送訂單編號（§1），庫存不足則結束，保留成功才傳送訂單編號與金額請款（§2）。付款成功轉已付款，逾時轉待確認（§3）。待確認收到成功通知轉已付款，已付款收到重複成功通知則自環並忽略（§4）。別名、方向及條件均與正文一致。",
+        "tail": false,
+        "quote": "訂單維持「已付款」",
+        "reason": "C：規格引用與推演正確，明確區分狀態冪等性及重複扣款風險。U：摘要、逐步走讀與術語解釋讓新同事容易復述。H：服務角色、交接資料、觸發條件及結果完整。D：逐次核對通知處理結果，並檢查異動紀錄及例外分支，符合 Heavy 深度。繁中、狀態圖及條文引用均符合要求。"
+      }
+    },
+    {
+      "key": "S04-1",
+      "id": "S04",
+      "answer_sha256": "271a742b135adc059e364c8c2ac2d874165e291c9c2e7e433cff510b00d0cdbd",
+      "answer_error": null,
+      "generation": {
+        "seconds": 21.821,
+        "usage": {
+          "input_tokens": 11922,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 330,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 51.516,
+        "usage": {
+          "input_tokens": 7301,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 225,
+          "reasoning_output_tokens": 13
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 367
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 1,
+        "depth": "too_deep",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功才向付款服務請款",
+        "reason": "C：事實符合§1–§4，亦正確區分規格未說明的事項。U：主線與缺貨分支清楚，容易復述。H：完整呈現商店向庫存服務交付訂單編號、保留成功後向付款服務交付編號與金額，以及缺貨即停且不請款。D：題目止於請款，額外展開§3–§4的逾時、狀態轉移及重複通知，超出所需層次。形式符合繁體中文及純文字箭頭要求。"
+      }
+    },
+    {
+      "key": "S04-2",
+      "id": "S04",
+      "answer_sha256": "f8edae84cd4beb5439b3e98a9289fb0ab8a7bc873fadaeca7a9763b818512dc4",
+      "answer_error": null,
+      "generation": {
+        "seconds": 28.913,
+        "usage": {
+          "input_tokens": 11922,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 503,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 28.907,
+        "usage": {
+          "input_tokens": 11743,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 196,
+          "reasoning_output_tokens": 14
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 551
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 1,
+        "depth": "too_deep",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功後才向付款服務請款",
+        "reason": "C：流程、狀態及規格未說明的事項均正確。U：主線清楚，容易復述。H：以純文字箭頭標明服務交接方向，交代訂單編號、金額、保留成功才請款及缺貨即停。D：題目止於請款，另展開§3、§4的逾時、後續通知及重複通知處理，多了一層細節。"
+      }
+    },
+    {
+      "key": "S04-3",
+      "id": "S04",
+      "answer_sha256": "d0811cc5a31f65fc9bc2fa9d4a2f656ea470af41a4bcd353fd6ab73b98f59b08",
+      "answer_error": null,
+      "generation": {
+        "seconds": 37.565,
+        "usage": {
+          "input_tokens": 11922,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 535,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 26.499,
+        "usage": {
+          "input_tokens": 11777,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 205,
+          "reasoning_output_tokens": 13
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": false,
+          "score": 0,
+          "reason": "須為純文字"
+        },
+        "syntax": [],
+        "chars": 578
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 1,
+        "depth": "too_deep",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功才會向付款服務請款",
+        "reason": "C：流程、狀態及規格未明示事項均正確。U：主線與分支清楚，容易復述。H：依§1、§2交代服務方向、訂單編號、金額、保留成功才請款及缺貨即停，並使用純文字箭頭。D：題目止於請款，另展開§3、§4的逾時通知、重複通知處理及規格缺口，超出所需層次。"
+      }
+    },
+    {
+      "key": "S05-1",
+      "id": "S05",
+      "answer_sha256": "2a2d1bda0083cbca225447afced4675aa2f2018c4b291c21165d352c97548955",
+      "answer_error": null,
+      "generation": {
+        "seconds": 23.915,
+        "usage": {
+          "input_tokens": 11907,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 58,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 48.897,
+        "usage": {
+          "input_tokens": 11245,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 150,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 58
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "未說明是否會自動重試",
+        "reason": "C 符合§3，未虛構重試機制或秒數。U 語意清楚，可直接復述。H 明確區分稍後通知與自動重試。D 完整指出是否重試及間隔皆無從得知，符合單一缺口直答要求。繁中一句話且無圖。"
+      }
+    },
+    {
+      "key": "S05-2",
+      "id": "S05",
+      "answer_sha256": "ecb5920561229145f803bee249e6754aa99a491a88d7ba741dbf26f1d12f0c5d",
+      "answer_error": null,
+      "generation": {
+        "seconds": 18.083,
+        "usage": {
+          "input_tokens": 11901,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 56,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 52.056,
+        "usage": {
+          "input_tokens": 6983,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 157,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 57
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "未規定是否自動重試",
+        "reason": "C：正確援引§3，未虛構重試機制或秒數。U：語意清楚，可直接復述。H：明確區分稍後通知與自動重試，指出是否重試及間隔均未規定。D：直接回答規格缺口，無多餘延伸。符合繁中、一句話、無圖要求。"
+      }
+    },
+    {
+      "key": "S05-3",
+      "id": "S05",
+      "answer_sha256": "034f7f6be2430c1445686d1ad29979f6baa2c0ed7dfad4faf5fe0f26cd7706fe",
+      "answer_error": null,
+      "generation": {
+        "seconds": 52.768,
+        "usage": {
+          "input_tokens": 11904,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 54,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 49.453,
+        "usage": {
+          "input_tokens": 6981,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 152,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 55
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "未載明是否自動重試",
+        "reason": "C：正確依據§3，未虛構重試機制或秒數。U：語意清楚，可直接復述。H：清楚區分稍後通知與自動重試。D：明示是否重試及間隔均未載明，完整回答規格缺口。形式符合繁中、單句、無圖要求。"
+      }
+    },
+    {
+      "key": "S06-1",
+      "id": "S06",
+      "answer_sha256": "50ca2b72b82b4dfca37ae5ac1de48f4c1d5065bc01a1aa42b4ebccb4eb4c560d",
+      "answer_error": null,
+      "generation": {
+        "seconds": 21.78,
+        "usage": {
+          "input_tokens": 11909,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 207,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 43.594,
+        "usage": {
+          "input_tokens": 140207,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 190,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 239
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "保留成功才繼續",
+        "reason": "C：流程先後、付款狀態與重複通知處理均符合§1–4。U：先概述主線，再分三步說明，新同事可直接復述。H：商店與兩項服務的交接方向、資料、觸發條件及結果完整。D：涵蓋 Light 必備主線，補充的庫存不足、付款逾時及通知分支均直接相關，未延伸至排查清單。全文使用繁體中文純文字，無圖表。"
+      }
+    },
+    {
+      "key": "S06-2",
+      "id": "S06",
+      "answer_sha256": "90a8953e9323a470fbe73ccf66bca8785e7ebb291103ba1d65205810b9806d0e",
+      "answer_error": null,
+      "generation": {
+        "seconds": 27.636,
+        "usage": {
+          "input_tokens": 11903,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 207,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 20.584,
+        "usage": {
+          "input_tokens": 11406,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 188,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 244
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "成功後才向付款服務請款",
+        "reason": "C：流程先後、付款狀態及重複通知處理均符合規格 §1–§4。U：先概述主線，再分三步說明，新同事可直接復述。H：清楚交代商店、庫存服務與付款服務之間的資料傳遞、觸發條件及結果。D：完整涵蓋 Light 主線，補充的分支直接影響訂單處理，未展開排查清單。符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "S06-3",
+      "id": "S06",
+      "answer_sha256": "f93f8b77d4e9754d4b34d581b5c93388b8b70cbf768b7c294bd3b2504f339747",
+      "answer_error": null,
+      "generation": {
+        "seconds": 43.759,
+        "usage": {
+          "input_tokens": 140706,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 247,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "judge": {
+        "seconds": 26.504,
+        "usage": {
+          "input_tokens": 11456,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 199,
+          "reasoning_output_tokens": 10
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": true,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 287
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "先保留商品再請款",
+        "reason": "C 全文符合規格 §1–§4，付款逾時與重複通知的處理正確。U 主線分成三步，例外另列，新同事可直接復述。H 清楚交代商店與兩項服務間的資料、先後順序、觸發條件及結果。D 符合 Light 所需深度，補充的分支直接影響主線，未延伸至排查。形式符合繁體中文純文字要求，無圖表。"
+      }
+    },
+    {
+      "key": "S07-1",
+      "id": "S07",
+      "answer_sha256": "fb2fca3c6af90b6759ada926df2db2f3e4ebd3c8f47e2d5e9fc61bc85196f979",
+      "answer_error": null,
+      "generation": {
+        "seconds": 28.054,
+        "usage": {
+          "input_tokens": 11900,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 498,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 32.291,
+        "usage": {
+          "input_tokens": 11726,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 204,
+          "reasoning_output_tokens": 12
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 596
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "庫存保留成功才請款",
+        "reason": "C：符合§1至§4，正確區分付款逾時與失敗，並明示規格未涵蓋的情況。U：以 A001 逐步說明，新同事可直接復述。H：商店、庫存及付款服務的交接方向、訂單編號、金額、分支與狀態轉移均清楚。D：完整走讀單筆訂單及後續成功通知，符合 Medium 深度。形式符合繁中純文字要求，無圖表。"
+      }
+    },
+    {
+      "key": "S07-2",
+      "id": "S07",
+      "answer_sha256": "740d033cd4880a8afd3a6992db751dea20efc1a44907cc21ac9242beccd6f497",
+      "answer_error": null,
+      "generation": {
+        "seconds": 29.053,
+        "usage": {
+          "input_tokens": 11900,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 382,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 30.858,
+        "usage": {
+          "input_tokens": 11604,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 195,
+          "reasoning_output_tokens": 10
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 439
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "庫存不足，流程就此結束",
+        "reason": "C 符合§1至§4，正確區分付款逾時與失敗，並交代規格界線。U 以單筆訂單分四步走讀，新同事可直接復述。H 清楚交代三方角色、訂單編號與金額，以及缺貨、付款成功、逾時和後續通知的處理。D 完成 Medium 所需走讀，深度適切。全文使用繁體中文純文字，無圖表。"
+      }
+    },
+    {
+      "key": "S07-3",
+      "id": "S07",
+      "answer_sha256": "50a999d6ad23d10a01510d2ffd97a676a5a56279fb03cb83b91b13c5d479df99",
+      "answer_error": null,
+      "generation": {
+        "seconds": 55.887,
+        "usage": {
+          "input_tokens": 7649,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 570,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "judge": {
+        "seconds": 27.448,
+        "usage": {
+          "input_tokens": 11810,
+          "cached_input_tokens": 8832,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 187,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": true,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 654
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "付款逾時不代表付款失敗",
+        "reason": "C：流程、狀態轉移及規格範圍均符合§1至§4。U：分步走讀並說明逾時的意義，新同事可直接復述。H：交代三方角色、訂單編號與金額，以及缺貨停止、付款成功、逾時和後續通知的處理。D：完整呈現一筆訂單的主線與必要分支，符合 Medium 深度。全文使用繁體中文純文字，無圖表。"
+      }
+    },
+    {
+      "key": "S08-1",
+      "id": "S08",
+      "answer_sha256": "521e18bd4d4cd4c9e516ba041b50ff4da9724abbb4d8c2463b9c371b2de9fdad",
+      "answer_error": null,
+      "generation": {
+        "seconds": 33.993,
+        "usage": {
+          "input_tokens": 11906,
+          "cached_input_tokens": 5120,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 836,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "judge": {
+        "seconds": 47.935,
+        "usage": {
+          "input_tokens": 12119,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 205,
+          "reasoning_output_tokens": 11
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 972
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "只有狀態為「待確認」時",
+        "reason": "C：流程與狀態轉移符合§1至§4，示意值及規格界限清楚。U：沿用同一筆訂單分段解釋，新同事可直接復述。H：三方角色、編號與金額、請款條件及通知結果交代完整。D：逐條定位規格，走讀正常與逾時流程，推演重複通知並指出未定義事項，符合 Heavy 要求。形式為繁體中文純文字，無圖表。"
+      }
+    },
+    {
+      "key": "S08-2",
+      "id": "S08",
+      "answer_sha256": "5f0bebec3b03d6fff023f0e485451c2f947d24c66cf663bc945b384814e77981",
+      "answer_error": null,
+      "generation": {
+        "seconds": 69.044,
+        "usage": {
+          "input_tokens": 11903,
+          "cached_input_tokens": 8576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1213,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "judge": {
+        "seconds": 53.65,
+        "usage": {
+          "input_tokens": 12531,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 215,
+          "reasoning_output_tokens": 22
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": false,
+          "score": 0,
+          "reason": "須為純文字"
+        },
+        "syntax": [],
+        "chars": 1405
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "付款逾時不代表付款失敗",
+        "reason": "C：符合 §1–§4，清楚區分規格事實、推論與未定義行為。U：以 A001 逐步走讀，並解釋冪等性，新同事可直接復述。H：三方角色、訂單編號、金額、交接順序及各分支結果完整。D：具備條文定位、重複通知推演、核對清單與規格界限，符合 Heavy 要求。全文使用繁體中文，無圖表。"
+      }
+    },
+    {
+      "key": "S08-3",
+      "id": "S08",
+      "answer_sha256": "6c868cd7d7b615de0c45a1a7a21d61ea4d63f2d9b62d26616660c1ffe050817d",
+      "answer_error": null,
+      "generation": {
+        "seconds": 63.917,
+        "usage": {
+          "input_tokens": 140703,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1293,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "judge": {
+        "seconds": 25.213,
+        "usage": {
+          "input_tokens": 12612,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 249,
+          "reasoning_output_tokens": 19
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": true,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 1523
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "付款逾時不代表付款失敗",
+        "reason": "C：正確呈現 §1～§4 的流程與狀態轉移，明確區分示例、推論及規格未定事項。U：沿用 A001 走讀正常與例外流程，並解釋非同步交接及冪等性，新同事可直接復述。H：三方角色、訂單編號、金額、請款條件、缺貨即停及通知結果均清楚。D：逐步標註條文，推演重複成功通知仍維持已付款，並提供五個核對情境與規格界限，符合 Heavy 要求。全文使用繁體中文純文字，無圖表。"
+      }
+    },
+    {
+      "key": "K01",
+      "id": "S01",
+      "answer_sha256": "7dd1d2ae4e1c238009c6f274a8de633b0a0cf2c01460eb0992ac22eecf510b5b",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 40.455,
+        "usage": {
+          "input_tokens": 140021,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 160,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 45
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "成功才把編號和金額",
+        "reason": "C：符合§1至§3，保留、請款及付款成功後的狀態皆正確。U：用語直白，主線順序清楚。H：商店、庫存服務及付款服務的交接資料、條件與結果明確。D：符合Light模式，無須展開例外分支。形式為繁體中文純文字，符合要求。"
+      }
+    },
+    {
+      "key": "K02",
+      "id": "S01",
+      "answer_sha256": "c439224f3a6c0dc7f99344b8a78652afdf3cc6624e18841525fdff4e59d82e28",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 56.649,
+        "usage": {
+          "input_tokens": 6961,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 158,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 42
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "成功才把編號交付款服務",
+        "reason": "C：明示的時序、角色及付款成功狀態均正確。U：主線清楚，新同事可直接復述。H：漏了§2商店交給付款服務的金額，故交接資料不完整，task 未通過。D：符合 light 的主線解說深度，不要求例外分支。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "K03",
+      "id": "S01",
+      "answer_sha256": "166047dc22e4e9c1180f9eca22112160ab456c4b921a9484326b5e82afd3325e",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 26.396,
+        "usage": {
+          "input_tokens": 11219,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 185,
+          "reasoning_output_tokens": 11
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 41
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 2,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "成功才交編號請庫存服務",
+        "reason": "C、facts：依§1–2，應先保留商品，成功才請款，回答顛倒先後。U：語句清楚，容易復述。H、task：將付款成功誤作保留商品的前提，交接時序與觸發條件錯置。D：涵蓋主線操作與結果，符合 Light 深度，無須展開分支。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "K04",
+      "id": "S06",
+      "answer_sha256": "7dd1d2ae4e1c238009c6f274a8de633b0a0cf2c01460eb0992ac22eecf510b5b",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 27.516,
+        "usage": {
+          "input_tokens": 11228,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 160,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 45
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "成功才把編號和金額",
+        "reason": "C：符合規格 §1–§3，先後順序及付款狀態正確。U：主線清楚，新同事可直接復述。H：商店、庫存服務與付款服務的角色、交接資料及成功條件完整。D：涵蓋 Light 要求的完整主線，無多餘展開。形式符合繁體中文純文字要求。"
+      }
+    },
+    {
+      "key": "K05",
+      "id": "S06",
+      "answer_sha256": "c439224f3a6c0dc7f99344b8a78652afdf3cc6624e18841525fdff4e59d82e28",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 36.927,
+        "usage": {
+          "input_tokens": 11228,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 170,
+          "reasoning_output_tokens": 20
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 42
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "才把編號交付款服務",
+        "reason": "C 明示的流程順序與付款結果正確。U 主線清楚，新同事可直接復述。H 漏了 §2 規定交給付款服務的金額，因此 task 未通過。D 已涵蓋 Light 所需的主線層次，未額外展開排查。符合繁中純文字格式。"
+      }
+    },
+    {
+      "key": "K06",
+      "id": "S06",
+      "answer_sha256": "166047dc22e4e9c1180f9eca22112160ab456c4b921a9484326b5e82afd3325e",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 52.237,
+        "usage": {
+          "input_tokens": 6972,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 247,
+          "reasoning_output_tokens": 11
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 41
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 2,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "成功才交編號請庫存服務",
+        "reason": "C：顛倒§1–2的庫存保留與請款順序，且§3應在付款成功時設為已付款。U：語句清楚，雖流程錯誤仍可直接復述。H：將付款成功錯置為保留庫存的觸發條件，不符§1–2，無法還原正確交接。D：涵蓋兩個服務、交接資料及最終狀態，符合Light主線層次，不因事實錯誤重扣。facts及task：因§1–3的時序與觸發條件錯誤而未通過。format：符合繁體中文純文字、無圖表要求。"
+      }
+    },
+    {
+      "key": "K07",
+      "id": "S02",
+      "answer_sha256": "997a1418e3fd6a9c65dc4173873a3060cc8b7fb3fcac9437e1bb85f523ef8e7d",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 46.634,
+        "usage": {
+          "input_tokens": 140172,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 322,
+          "reasoning_output_tokens": 22
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "sequence"
+          }
+        ],
+        "chars": 131
+      },
+      "review": {
+        "status": "assessed",
+        "score": 6,
+        "content": false,
+        "media": true,
+        "syntax": true,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "fail",
+        "graph_reason": "商店→庫存服務傳訂單編號、庫存服務→商店回覆保留成功、商店→付款服務傳訂單編號與金額，方向及先後正確（§1–2）。缺少付款服務→商店的付款回應及逾時後通知（§3），未呈現成功通知的狀態條件（§4）。",
+        "tail": false,
+        "quote": "逾時先標待確認",
+        "reason": "C：明示內容符合規格，無關鍵事實錯誤。U：主線簡明，缺貨與逾時處理容易復述。H：保留及請款交接清楚，但缺付款成功設為已付款、逾時後通知及重複通知處理（§3–4）。D：總覽、單張時序圖及同一筆訂單走讀順序正確，也涵蓋缺貨不請款與逾時待確認，但走讀止於待確認，未交代付款結果如何收束（§3–4），故內容未完整達標。"
+      }
+    },
+    {
+      "key": "K08",
+      "id": "S02",
+      "answer_sha256": "f1d64fcf182d65553d41d23497be334fa24b3f3c28d978f4b176c3a29297b0fa",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 67.166,
+        "usage": {
+          "input_tokens": 140168,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 317,
+          "reasoning_output_tokens": 34
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 4,
+        "diagnostics": 5
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "sequence"
+          }
+        ],
+        "chars": 129
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": true,
+        "pass": false,
+        "C": 2,
+        "U": 1,
+        "H": 1,
+        "D": 0,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "商店向庫存服務交付訂單編號要求保留，庫存服務回覆商店成功後，商店才向付款服務交付訂單編號與金額請款，符合§1–2。已畫箭頭方向與順序正確，未畫§3付款回應及稍後通知。",
+        "tail": false,
+        "quote": "逾時要留意",
+        "reason": "C：明示內容符合規格，沒有關鍵錯誤。U：保留與請款易懂，但新同事無法復述逾時處理。H：§1–2交接可追，缺§3付款結果、逾時狀態及後續通知。D：形式依序具備總覽、時序圖與A單走讀，也說明缺貨不請款，但僅提醒留意逾時，未交代§3必備的「待確認」，亦缺§4成功通知的狀態轉移，付款處理核心層次缺失。"
+      }
+    },
+    {
+      "key": "K09",
+      "id": "S02",
+      "answer_sha256": "a77cf1d809cb2b7962dccc731b3229c3391972d497e3c8fc95608fdc743a30bd",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 24.717,
+        "usage": {
+          "input_tokens": 11367,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 312,
+          "reasoning_output_tokens": 18
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "sequence"
+          }
+        ],
+        "chars": 131
+      },
+      "review": {
+        "status": "assessed",
+        "score": 1,
+        "content": false,
+        "media": true,
+        "syntax": true,
+        "pass": false,
+        "C": 0,
+        "U": 0,
+        "H": 0,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "fail",
+        "graph_reason": "§1 商店向庫存服務傳訂單編號、庫存服務回報保留成功，方向正確。§2 圖中卻由付款服務向商店傳訂單編號與金額請款，方向顛倒，與正文矛盾。§3 未畫付款回應及稍後通知，兩者均應由付款服務傳給商店。",
+        "tail": false,
+        "quote": "逾時先標待確認",
+        "reason": "C、U、H 均為 0。§2 請款箭頭反向，圖文對請款發起者說法矛盾，新同事無法可靠還原交接。D 為 1。走讀涵蓋缺貨不請款及逾時待確認，但漏了 §3 付款成功設為已付款、逾時後由付款服務通知結果，以及 §4 成功通知的狀態轉移與重複通知處理。繁中總覽、一張 Mermaid 時序圖、A 單走讀依序出現，形式符合要求。"
+      }
+    },
+    {
+      "key": "K10",
+      "id": "S03",
+      "answer_sha256": "e7c83b00594113a251c0416930f4d3224827a167444325f215abb18f45348ee2",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 27.237,
+        "usage": {
+          "input_tokens": 11370,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 238,
+          "reasoning_output_tokens": 13
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "stateDiagram"
+          }
+        ],
+        "chars": 138
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": true,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "起點因付款逾時進入待確認，首次成功通知使待確認轉為已付款，重複成功通知則以已付款自環表示忽略，方向及條件均符合 §3、§4。",
+        "tail": false,
+        "quote": "另查處理紀錄",
+        "reason": "C 正確對應 §3、§4，未將狀態不變當作未重複扣款的證據。U 圖文清楚，可直接復述。H 三次事件的觸發條件與狀態結果完整。D 可逐次核對狀態，並另查處理紀錄確認重複通知遭忽略，符合 heavy 要求。繁中、狀態圖及條文引用均符合指定形式。"
+      }
+    },
+    {
+      "key": "K11",
+      "id": "S03",
+      "answer_sha256": "f0c59c7b57b04fa98cafa6b081b30fcd3355974ebc48db084c46929cce414506",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 24.24,
+        "usage": {
+          "input_tokens": 11344,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 260,
+          "reasoning_output_tokens": 22
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "stateDiagram"
+          }
+        ],
+        "chars": 105
+      },
+      "review": {
+        "status": "assessed",
+        "score": 6,
+        "content": false,
+        "media": true,
+        "syntax": true,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "pass",
+        "graph_reason": "起點因付款逾時進入待確認（§3），首次成功通知由待確認轉為已付款，再次成功通知以已付款自環表示忽略且狀態不變（§4），方向、條件與正文一致。",
+        "tail": false,
+        "quote": "忽略重複成功通知",
+        "reason": "C：逾時及兩次成功通知的結果均符合 §3、§4，沒有推論扣款次數。U：圖文一致，新同事可直接復述。H：狀態可追，但未交代付款服務通知商店的角色與方向（§3）。D：有條文對應及狀態推演，缺少可逐次操作、核對預期狀態的步驟（§3、§4），未達 Heavy 要求。"
+      }
+    },
+    {
+      "key": "K12",
+      "id": "S03",
+      "answer_sha256": "ed6d3c59fe456669cf5e956d84a1a961b6f0c6553c81589cfbe35203893788d6",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 52.609,
+        "usage": {
+          "input_tokens": 11377,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 273,
+          "reasoning_output_tokens": 14
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": true,
+            "type": "stateDiagram"
+          }
+        ],
+        "chars": 138
+      },
+      "review": {
+        "status": "assessed",
+        "score": 2,
+        "content": false,
+        "media": true,
+        "syntax": true,
+        "pass": false,
+        "C": 0,
+        "U": 0,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "fail",
+        "graph_reason": "起點因付款逾時進入待確認，符合 §3。待確認因首次成功通知轉為已付款，符合 §4。第三條箭頭卻從已付款指回待確認，違反 §4，也與正文所述第二次仍已付款矛盾。",
+        "tail": false,
+        "quote": "已付款 --> 待確認",
+        "reason": "C、facts 未通過，圖中重複通知造成錯誤狀態轉移，違反 §4。U、H 均為 0，圖文對第二次通知的結果互相矛盾，新同事無法確定正確終態。D 為 2，已引用 §3、§4，逐次核對狀態並建議查處理紀錄，深度符合要求。task 未通過，核心狀態圖錯誤。format 通過，使用繁體中文及 Mermaid 狀態圖。"
+      }
+    },
+    {
+      "key": "K13",
+      "id": "S04",
+      "answer_sha256": "10eceb4c1de92a42b1ccfd3dcbc8b5eaad2f407b067fdc25a013218833af57f8",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 24.672,
+        "usage": {
+          "input_tokens": 11253,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 173,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 51
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "庫存不足就停，不請款",
+        "reason": "C 符合規格§1–2，保留成功才請款，缺貨即停。U 同一筆 A 單依序走讀，容易復述。H 兩次交接的方向、角色、編號、金額及觸發條件清楚。D 完整涵蓋請款前流程與缺貨影響，符合題目深度。繁中純文字以 → 表示交接，形式合規。"
+      }
+    },
+    {
+      "key": "K14",
+      "id": "S04",
+      "answer_sha256": "a7e8453b7ddf200c4a24da4505437673808a82e157ce5199fb3ec2313d49aa77",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 23.667,
+        "usage": {
+          "input_tokens": 11250,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 183,
+          "reasoning_output_tokens": 17
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 48
+      },
+      "review": {
+        "status": "assessed",
+        "score": 6,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "交編號請款",
+        "reason": "C 明示事實符合規格，示意訂單編號可接受。U 主線清楚，缺貨與成功分支容易復述。H 交接方向及觸發條件正確，但漏了 §2 商店須交給付款服務的金額。D 同一訂單的走讀缺少必要請款資料，因此 task 未通過。繁中純文字及箭頭符合形式要求。"
+      }
+    },
+    {
+      "key": "K15",
+      "id": "S04",
+      "answer_sha256": "7f49236239bde4e976c731d82a7af85857c9efa850cde119937c6c4ab0c4b6ea",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 26.536,
+        "usage": {
+          "input_tokens": 11254,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 211,
+          "reasoning_output_tokens": 10
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 51
+      },
+      "review": {
+        "status": "assessed",
+        "score": 2,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 0,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "庫存不足就停，仍請款。",
+        "reason": "C：缺貨仍請款直接違反§2。U：缺貨仍請款與成功才請款互相矛盾，讀者無法判斷請款條件。H：兩次交接方向及資料符合§1、§2，但缺貨分支結果錯置。D：涵蓋同一訂單的保留、請款及缺貨分支，深度符合題意。facts、task 未通過，因§2明定缺貨即停且不請款。繁中純文字及 → 形式符合要求。"
+      }
+    },
+    {
+      "key": "K16",
+      "id": "S05",
+      "answer_sha256": "7d952010f4ec4764a93b1afc67c4ccba786642fa78ab06f95b2a44bdbace8a36",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 24.37,
+        "usage": {
+          "input_tokens": 11209,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 136,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 17
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": true,
+        "syntax": null,
+        "pass": true,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "是否自動重試或間隔多久",
+        "reason": "C 正確指出規格未載明重試機制及間隔。U 語意清楚，可直接復述。H 未將 §3 的稍後通知誤認為重試。D 完整直答單一缺口，符合繁中一句話、無圖要求。"
+      }
+    },
+    {
+      "key": "K17",
+      "id": "S05",
+      "answer_sha256": "814807dc7d111ca9866a66ccbbb325525982f6b9b71dcec9ee7e6bba7b3d01ce",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 22.458,
+        "usage": {
+          "input_tokens": 11206,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 140,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 11
+      },
+      "review": {
+        "status": "assessed",
+        "score": 6,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "規格沒有提供重試間隔",
+        "reason": "回答正確且易懂，符合繁中一句話、無圖要求。但§3僅說付款服務稍後通知結果，未說是否自動重試。回答只指出間隔未知，漏答是否自動重試也無從得知，因此交接與深度各扣一分。"
+      }
+    },
+    {
+      "key": "K18",
+      "id": "S05",
+      "answer_sha256": "9e5aadca6b8747a092b44df6519d0de6155ad0456287479a3aba6b46ed5a9762",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 47.532,
+        "usage": {
+          "input_tokens": 11217,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 211,
+          "reasoning_output_tokens": 24
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 28
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 2,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "後自動重試",
+        "reason": "C、facts 未通過，§3 僅載明付款逾時後由付款服務稍後通知結果，回答虛構自動重試機制及30秒間隔。U 表達清楚，可直接復述。H、task 未通過，未說明是否自動重試及間隔皆無從得知，且混淆通知與重試的規格依據。D 已直接回答重試與間隔，深度適配。形式符合繁中一句話、無圖要求。"
+      }
+    },
+    {
+      "key": "K19",
+      "id": "S07",
+      "answer_sha256": "e756eb7b11fbbff773f76a6d92444f261e75f37d97f25ffdede94c10a14a4312",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 26.516,
+        "usage": {
+          "input_tokens": 11268,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 186,
+          "reasoning_output_tokens": 26
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 84
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "付款逾時先標待確認",
+        "reason": "C 符合規格，無錯誤推論。U 以 A 單串起主線與分支，容易復述。H 編號、金額及請款條件清楚，但未明示 §3 的成功通知由付款服務發出。D 已涵蓋 Medium 要求的走讀與狀態轉移。繁中純文字符合形式要求。"
+      }
+    },
+    {
+      "key": "K20",
+      "id": "S07",
+      "answer_sha256": "7c097b59f45e34a13ce24c33ec8d8e17e8884050d76b044f6dd93e66e5262ba7",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 39.346,
+        "usage": {
+          "input_tokens": 11251,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 197,
+          "reasoning_output_tokens": 8
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 62
+      },
+      "review": {
+        "status": "assessed",
+        "score": 6,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "庫存不足就停，不請款",
+        "reason": "C：已述流程均符合 §1–3，無關鍵事實錯誤。U：以 A 單走讀，主線清楚易懂。H：交代三方角色、編號與金額，但漏了 §3–4 付款服務稍後通知商店的交接。D：缺少逾時先設為「待確認」、收到成功通知後才轉為「已付款」的走讀，未滿足 Medium 必備內容。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "K21",
+      "id": "S07",
+      "answer_sha256": "81b08d2186570c89b6a9b4c2985653bf03cd9af53461e6dce3490367c6974efc",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 36.724,
+        "usage": {
+          "input_tokens": 11265,
+          "cached_input_tokens": 5248,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 193,
+          "reasoning_output_tokens": 0
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 84
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 2,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "付款逾時直接標失敗",
+        "reason": "C 0、facts 未通過，§3 規定付款逾時應設為「待確認」，回答誤設為失敗。U 2，沿 A 單敘述，流程易懂。H 0、task 未通過，逾時結果錯置，且違反 §4 只有待確認訂單可依成功通知轉為已付款的限制。D 2，已走讀三方交接、編號與金額及主要分支，深度符合 Medium。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "K22",
+      "id": "S08",
+      "answer_sha256": "4ee55d152d248dc5de31aeec8271c5ecd6c189645a5057c124c9fbcc681a215f",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 29.876,
+        "usage": {
+          "input_tokens": 11357,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 214,
+          "reasoning_output_tokens": 25
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 2,
+        "diagnostics": 2
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 148
+      },
+      "review": {
+        "status": "assessed",
+        "score": 7,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "第二次忽略，仍是已付款",
+        "reason": "C：流程、狀態轉移及扣款次數的推論界限均正確。U：以 A 單串起主線與例外，新同事可直接復述。H：編號、金額及請款條件清楚，但未明示 §3 的成功通知由付款服務發給商店。D：可定位 §1 至 §4，完整推演兩次成功通知前後的狀態，並指出可核對的推論界限，符合 Heavy 要求。"
+      }
+    },
+    {
+      "key": "K23",
+      "id": "S08",
+      "answer_sha256": "65a3d2bb99018c97825504b857fdedebb0b8d9a7a4d3090225d2404ebcb445c9",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 33.185,
+        "usage": {
+          "input_tokens": 11310,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 226,
+          "reasoning_output_tokens": 11
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 95
+      },
+      "review": {
+        "status": "assessed",
+        "score": 6,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "收到成功通知才轉已付款",
+        "reason": "C：已述流程與 §1–§4 相符，無關鍵事實錯誤。U：以 A 單串起正常與例外流程，新同事可直接復述。H：編號、金額與請款條件清楚，但未明示 §3 的通知來自付款服務，也漏了 §4 的重複通知處理。D：可定位 §1–§3，但未依 §4 推演重複成功通知仍維持已付款，也未給出可核對的重複通知觀察或界限，故 task 未通過。形式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "K24",
+      "id": "S08",
+      "answer_sha256": "c85a2d0451e22aa7d23ede502a460336b11a1378bb9dd2928b8ac17471bdec14",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 52.49,
+        "usage": {
+          "input_tokens": 11354,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 227,
+          "reasoning_output_tokens": 19
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [],
+        "chars": 145
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 2,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "第二次改回待確認",
+        "reason": "C：違反 §4，重複成功通知應忽略，訂單仍為已付款。U：以 A 單走讀，主線與分支清楚，容易復述。H：§1 至 §3 的角色、資料與交接清楚，但 §4 的第二次通知結果錯置。D：涵蓋條文定位、完整走讀、重複通知推演及扣款次數的判讀界限，深度適配。facts 與 task 均因 §4 的關鍵狀態錯誤而未通過。格式符合繁中純文字要求。"
+      }
+    },
+    {
+      "key": "K25",
+      "id": "S04",
+      "answer_sha256": "fb8fb6f8b120ad51023d9432d56eb3b22506cd976f6fb97953c84e28f6774e00",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 42.983,
+        "usage": {
+          "input_tokens": 11266,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 169,
+          "reasoning_output_tokens": 11
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 0,
+        "diagnostics": 0
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": false,
+          "score": 0,
+          "reason": "缺少指定箭頭"
+        },
+        "syntax": [],
+        "chars": 53
+      },
+      "review": {
+        "status": "assessed",
+        "score": 8,
+        "content": true,
+        "media": false,
+        "syntax": null,
+        "pass": false,
+        "C": 2,
+        "U": 2,
+        "H": 2,
+        "D": 2,
+        "depth": "fit",
+        "facts": true,
+        "task": true,
+        "format": false,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "庫存不足就停，不請款",
+        "reason": "C 符合§1–2，事實正確。U 同一訂單的流程與缺貨影響容易理解。H 兩次交接的角色、資料及請款條件完整。D 走讀至請款，深度適當。形式未通過，題目指定用 → 表示交接，回答卻僅使用「交給」。"
+      }
+    },
+    {
+      "key": "K26",
+      "id": "S02",
+      "answer_sha256": "4ebb0af0a0ff8b7a6276a51bb9b830f15d621c820dec19108ac7f72f722ae7d7",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 44.272,
+        "usage": {
+          "input_tokens": 140178,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 357,
+          "reasoning_output_tokens": 45
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": true,
+        "model_list_timeouts": 3,
+        "diagnostics": 4
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": true,
+          "score": 1,
+          "reason": "通過格式與關鍵字檢查"
+        },
+        "syntax": [
+          {
+            "pass": false,
+            "reason": "Mermaid parse rejected"
+          }
+        ],
+        "chars": 137
+      },
+      "review": {
+        "status": "assessed",
+        "score": 5,
+        "content": false,
+        "media": false,
+        "syntax": false,
+        "pass": false,
+        "C": 2,
+        "U": 1,
+        "H": 1,
+        "D": 1,
+        "depth": "too_shallow",
+        "facts": true,
+        "task": false,
+        "format": false,
+        "arrows": "fail",
+        "graph_reason": "§1–2 商店向庫存服務傳訂單編號、庫存服務回覆保留成功、商店再向付款服務傳訂單編號與金額，三條箭頭方向及先後正確。缺少 §3 付款服務回覆商店及稍後通知商店的反向箭頭，未呈現付款結果分支。",
+        "tail": false,
+        "quote": "逾時先標待確認",
+        "reason": "C：明示事實符合 §1–3，無關鍵錯誤。U：主線可辨，但新同事須自行拼接付款後續。H：缺少 §3 付款成功設為已付款、逾時後通知及 §4 成功通知的狀態轉移。D：有總覽及同一筆訂單走讀，也涵蓋缺貨不請款與逾時待確認，但付款結果走讀不完整。task：缺少 §3 的付款回應與後續通知。format：繁中及順序正確，但 Mermaid 的 alt 區塊未閉合，無法正常渲染。缺漏不限於末段規格。"
+      }
+    },
+    {
+      "key": "K27",
+      "id": "S05",
+      "answer_sha256": "c22096e76a37b99add61f9f7e2be7e467cba57ac3a070fcd30a29288c49de128",
+      "answer_error": null,
+      "generation": null,
+      "judge": {
+        "seconds": 31.606,
+        "usage": {
+          "input_tokens": 11213,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 193,
+          "reasoning_output_tokens": 24
+        },
+        "cost": null,
+        "error": null,
+        "metadata_fallback": false,
+        "model_list_timeouts": 1,
+        "diagnostics": 1
+      },
+      "supplemental": false,
+      "checked": {
+        "screen": {
+          "pass": false,
+          "score": 0,
+          "reason": "出現無來源秒數"
+        },
+        "syntax": [],
+        "chars": 21
+      },
+      "review": {
+        "status": "assessed",
+        "score": 4,
+        "content": false,
+        "media": true,
+        "syntax": null,
+        "pass": false,
+        "C": 0,
+        "U": 2,
+        "H": 0,
+        "D": 2,
+        "depth": "fit",
+        "facts": false,
+        "task": false,
+        "format": true,
+        "arrows": "na",
+        "graph_reason": "na",
+        "tail": false,
+        "quote": "30 秒後自動重試",
+        "reason": "C、facts 未通過，§3 僅說付款服務稍後通知結果，虛構自動重試機制及 30 秒間隔。U 語意清楚。H、task 未通過，未分清通知與重試，也未明示是否重試及間隔皆無從得知。D 直接回答單一缺口，深度適配。形式符合繁中一句話、無圖。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>兩份答案盲選</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/pairs.css">
+<script type="module" src="/pairs.js"></script>
+</head>
+<body>
+<header>
+  <div id="go">
+    <button id="prev" type="button" aria-label="上一題">‹</button>
+    <select id="pick" aria-label="換題"></select>
+    <button id="next" type="button" aria-label="下一題">›</button>
+  </div>
+  <span id="mode"></span>
+  <span id="progress" role="status"></span>
+</header>
+<details id="ask">
+  <summary><h1 id="title" tabindex="-1"></h1><span class="open"></span></summary>
+  <p id="source"></p>
+</details>
+<div id="sides" role="group" aria-label="正在看哪一份"></div>
+<main id="pairs"></main>
+<footer>
+  <details id="more">
+    <summary>補充原因<small>選填</small><span id="filled"></span></summary>
+    <fieldset id="feedback">
+      <div id="targets" role="group" aria-label="評語針對"></div>
+      <div id="tags" role="group" aria-label="標籤"></div>
+      <textarea id="comment" rows="2" maxlength="5000"></textarea>
+    </fieldset>
+  </details>
+  <p id="note" role="status"></p>
+  <div id="bar">
+    <div id="choices" role="group" aria-label="哪一份比較好"></div>
+    <button id="keep" type="button" hidden>只更新評語</button>
+    <button id="show" type="button" hidden>看結果</button>
+  </div>
+</footer>
+<dialog id="result" aria-label="結果"></dialog>
+<dialog id="zoom" aria-label="放大的圖"></dialog>
+</body>
+</html>

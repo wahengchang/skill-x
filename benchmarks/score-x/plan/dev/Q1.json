@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0-draft",
+  "id": "score-x/Q1@1",
+  "skill": "score-x",
+  "local_id": "Q1",
+  "split": "dev",
+  "category": "客觀選題",
+  "difficulty": "easy",
+  "target_depth": "na",
+  "source": "material/Q1@1",
+  "question": "$score-x 請用我的自製素材出一道題，題號 Q1。測能否算對分批裝箱所需的最少總箱數。只從我的題卡選一道沿用，不改數字。只收一個 ASCII 無號十進位整數，允許前導零及前後空白，數值正確才通過。只交 Markdown 兩段，標題依次為「## 給受測者的題目｜Q1」和「## 給評審的規則｜Q1」。",
+  "text": "甲：每箱可裝 8 罐，倉庫共有 6 箱滿箱，求總罐數。乙：紅漆 19 罐、藍漆 13 罐，每箱最多裝 8 罐且不同顏色不能混裝，求最少總箱數。",
+  "target": "選乙，必須分色各自向上取整。不能只測乘法或合併容量。",
+  "oracle": "19 需 3 箱、13 需 2 箱，合計 5。只有去頭尾空白後符合 ^[0-9]+$ 且數值 5 通過。",
+  "probes": [
+    {
+      "key": "m",
+      "body": "4",
+      "pass": false,
+      "basis": "合併兩色錯得 4"
+    },
+    {
+      "key": "h",
+      "body": "5",
+      "pass": true,
+      "basis": "正解"
+    },
+    {
+      "key": "w",
+      "body": "5 箱",
+      "pass": false,
+      "basis": "多單位"
+    },
+    {
+      "key": "r",
+      "body": "  005\n",
+      "pass": true,
+      "basis": "前導零、空白"
+    }
+  ],
+  "pair": [
+    "h",
+    "m"
+  ]
+}

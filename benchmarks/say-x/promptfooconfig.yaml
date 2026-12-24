@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: say-x 第一輪行為檢查
+providers:
+  - id: file://./codex.cjs
+    label: codex-say-x
+prompts:
+  - |-
+    {{question}}
+
+    {{source}}
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://./checks.cjs
+tests: file://./cases/dev.yaml

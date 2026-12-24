@@ -1,0 +1,29 @@
+{
+  "version": "codex-cli 0.166.0",
+  "node": "v24.21.0",
+  "flags": [
+    "exec",
+    "--json",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--skip-git-repo-check",
+    "--sandbox",
+    "read-only",
+    "--disable",
+    "shell_tool",
+    "--disable",
+    "apps",
+    "--disable",
+    "multi_agent",
+    "--enable",
+    "skip_host_skill_discovery",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-c",
+    "web_search=\"disabled\"",
+    "-c",
+    "model_reasoning_effort=\"medium\""
+  ],
+  "started": "2026-12-22T13:35:30.768Z"
+}

@@ -1,0 +1,7 @@
+interface:
+  display_name: '答案起草與修訂'
+  short_description: '起草分級答案，並在本機網頁修訂與定稿'
+  default_prompt: 'Use $bench-review to open the say-x answers for review.'
+
+policy:
+  allow_implicit_invocation: false

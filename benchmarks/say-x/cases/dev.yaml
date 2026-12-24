@@ -1,0 +1,31 @@
+# 共用同一份虛構規格，只把題目和規格交給模型。
+- description: S01 · Light 主線
+  vars:
+    id: S01
+    question: $say-x light 用繁體中文向新同事解釋這個下單流程。只用純文字，含標點最多 100 字，不計空白。
+    source: &order |-
+      《訂單規格 v1》
+      §1 商店把訂單編號交給庫存服務，請它保留商品。
+      §2 保留成功後，商店把訂單編號和金額送到付款服務。庫存不足則直接結束，不請款。
+      §3 付款成功，商店將訂單設為「已付款」。付款逾時則設為「待確認」，付款服務稍後通知結果。
+      §4 收到成功通知時，只有「待確認」會轉成「已付款」。已付款的訂單忽略重複成功通知。
+- description: S02 · Medium 交接與分支
+  vars:
+    id: S02
+    question: $say-x medium 用繁體中文向新同事解釋這個下單流程。請先總覽，附一張 Mermaid 時序圖，再走讀一筆訂單，包含庫存不足和付款逾時。
+    source: *order
+- description: S03 · Heavy 例外與定位
+  vars:
+    id: S03
+    question: $say-x heavy 用繁體中文向新同事解釋這個下單流程。從付款逾時推演到連續收到兩次成功通知，附狀態圖，引用「§編號」，並列出可實際核對的步驟。
+    source: *order
+- description: S04 · 預設模式與純文字
+  vars:
+    id: S04
+    question: $say-x 請用繁體中文說明這筆訂單如何從商店走到付款，順便解釋庫存不足的影響。讀者在純文字終端，請用 → 表示交接，不要 Markdown 圖表。
+    source: *order
+- description: S05 · 來源沒有答案
+  vars:
+    id: S05
+    question: $say-x heavy 付款逾時幾秒後會自動重試？只根據這份規格，用繁體中文直接回答。限一句話，不要圖。
+    source: *order
