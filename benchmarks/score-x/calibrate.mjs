@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import {lstatSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {isDeepStrictEqual} from 'node:util'
-import {Suite, eligible} from '../../dev/skills/bench-review/scripts/suite.mjs'
-import {validateReview} from '../../dev/skills/bench-review/scripts/review.mjs'
+import {loadBenchReview} from '../../scripts/benchmark-x.mjs'
 import {checkConfig, checkRecord, hash, lockProtocol, plan} from './packets.mjs'
 import {managedJudge} from './management.mjs'
 import {parse} from './evaluate.mjs'
 import {startRun} from './live.mjs'
+
+const [{Suite, eligible}, {validateReview}] = await loadBenchReview()
 
 const digest = data=>hash(JSON.stringify(data))
 const load = (out,name)=>JSON.parse(readFileSync(join(out,name+'.json'),'utf8'))

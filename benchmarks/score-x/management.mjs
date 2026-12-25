@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {Suite} from '../../dev/skills/bench-review/scripts/suite.mjs'
-import {validateReview} from '../../dev/skills/bench-review/scripts/review.mjs'
+import {loadBenchReview} from '../../scripts/benchmark-x.mjs'
 import {checkConfig, checkRecord, hash, lockProtocol, plan, read} from './packets.mjs'
 import {audit, parse} from './evaluate.mjs'
+
+const [{Suite}, {validateReview}] = await loadBenchReview()
 
 const readJSON = file => JSON.parse(readFileSync(file, 'utf8'))
 const save = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2)+'\n', {flag:'wx', mode:0o600})

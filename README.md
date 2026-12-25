@@ -41,6 +41,8 @@ M2 桌面版的 `sync-helper` 每五分鐘檢查 GitHub `main`。兩台各自從
 
 [開發用 skills 速查指南](dev/README.md)說明如何在本機載入三個開發用 skills。一般安裝只包含上表六項。
 
+[歷史評測報告](docs/benchmark-reports/README.md)收錄 Say-x 和 Score-x 的報告與離線重驗入口。
+
 ## 授權
 
 `crew-x` 隨附[原始 MIT 授權及署名](skills/crew-x/references/LICENSE.md)。開發工具的來源及授權見[速查指南](dev/README.md#上游來源)。其餘內容暫無額外授權聲明。

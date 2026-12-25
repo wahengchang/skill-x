@@ -41,7 +41,7 @@ function fixture(t,scores=human) {
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   const runner=join(root,'benchmarks/score-x')
   const repo=resolve(import.meta.dirname,'../..')
-  for(const path of ['dev/skills/bench-review',
+  for(const path of ['dev/skills/bench-review','scripts/benchmark-x.mjs',
     ...['calibrate.mjs','management.mjs','evaluate.mjs','live.mjs','packets.mjs','freeze.sha256',
         'plan/protocol.json','plan/controls.json'].map(f=>'benchmarks/score-x/'+f)])
     cpSync(join(repo,path),join(root,path),{recursive:true})
