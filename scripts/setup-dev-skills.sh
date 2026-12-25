@@ -12,7 +12,7 @@ done
 
 stage=$(mktemp -d .agents/.setup-dev-skills.XXXXXXXX)
 trap 'rm -rf "$stage"' EXIT
-for name in promptfoo gepa bench-review; do
+for name in promptfoo gepa; do
   cp -R "dev/skills/$name" "$stage/$name"
   mv "$stage/$name/SKILL.md.in" "$stage/$name/SKILL.md"
 
@@ -23,10 +23,14 @@ for name in promptfoo gepa bench-review; do
   fi
 done
 
-for name in promptfoo gepa bench-review; do
+for name in promptfoo gepa; do
   dest=".agents/skills/$name"
   if [ ! -e "$dest" ]; then
     mv "$stage/$name" "$dest"
   fi
   echo "Ready: $dest"
 done
+
+if [ "${BENCHMARK_X_CHECKOUT+x}" = x ]; then
+  sh scripts/install-bench-review.sh
+fi

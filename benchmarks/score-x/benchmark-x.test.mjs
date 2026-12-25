@@ -29,11 +29,15 @@ test('選用固定本機 checkout 並拒絕錯版、缺入口和本機異動', t
   git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'Synthetic checkout')
   const head = git('rev-parse', 'HEAD')
 
-  assert.equal(resolveBenchReview(undefined), join(repo, skill))
+  assert.equal(resolveBenchReview(undefined), join(repo, 'benchmarks/score-x/lib'))
   assert.equal(resolveBenchReview(root, head), join(root, skill))
   assert.throws(() => resolveBenchReview('', head), /絕對路徑/)
   assert.throws(() => resolveBenchReview(join(root, skill), head), /根目錄/)
   assert.throws(() => resolveBenchReview(root), /固定版本/)
+
+  const missing = spawnSync('sh', ['scripts/install-bench-review.sh'], {cwd: repo, env, encoding: 'utf8'})
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /dev\/README\.md.*BENCHMARK_X_CHECKOUT/)
 
   const checkoutEnv = {...env, BENCHMARK_X_CHECKOUT: root}
   for (const [command, args] of [
