@@ -5,12 +5,13 @@ import {fileURLToPath, pathToFileURL} from 'node:url'
 
 const revision = 'f438487fd59b671d506afd7cbeacaa08e723ff1f'
 const project = fileURLToPath(new URL('..', import.meta.url))
+const localScoring = join(project, 'benchmarks/score-x/lib')
 const skill = 'dev/skills/bench-review'
 const installer = 'scripts/install-bench-review.sh'
 const entries = [installer, `${skill}/scripts/open.sh`, `${skill}/scripts/suite.mjs`, `${skill}/scripts/review.mjs`]
 
 export function resolveBenchReview(checkout, expected = revision) {
-  if (checkout === undefined) return join(project, skill)
+  if (checkout === undefined) return localScoring
   const error = message => new Error(`BENCHMARK_X_CHECKOUT：${message}`)
   if (!isAbsolute(checkout)) throw error('請指定已下載的 benchmark-x checkout 絕對路徑。')
   let root
@@ -44,9 +45,10 @@ export function resolveBenchReview(checkout, expected = revision) {
 }
 
 async function importBenchReview() {
-  const folder = resolveBenchReview(process.env.BENCHMARK_X_CHECKOUT)
+  const checkout = process.env.BENCHMARK_X_CHECKOUT
+  const folder = checkout === undefined ? localScoring : join(resolveBenchReview(checkout), 'scripts')
   return Promise.all(['suite.mjs', 'review.mjs'].map(entry =>
-    import(pathToFileURL(join(folder, 'scripts', entry)).href)))
+    import(pathToFileURL(join(folder, entry)).href)))
 }
 
 let modules
@@ -57,8 +59,10 @@ export function loadBenchReview() {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    if (process.argv.length > 2) throw new Error('固定版安裝請執行 scripts/install-bench-review.sh，不加參數。')
-    if (process.env.BENCHMARK_X_CHECKOUT === undefined) throw new Error('請先設定 BENCHMARK_X_CHECKOUT。')
+    if (process.argv.length > 2) throw new Error('固定版安裝請執行 scripts/install-bench-review.sh，不加參數。舊副本請先確認來源，再備份並移出 skills 目錄。')
+    if (process.env.BENCHMARK_X_CHECKOUT === undefined) {
+      throw new Error('請依 dev/README.md 取得固定版 benchmark-x，將 BENCHMARK_X_CHECKOUT 指向已下載的 checkout 絕對路徑，再重跑安裝。')
+    }
     const folder = resolveBenchReview(process.env.BENCHMARK_X_CHECKOUT)
     const script = join(folder, '../../..', installer)
     const result = spawnSync('sh', [script, project], {stdio: 'inherit'})

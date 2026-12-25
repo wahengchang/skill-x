@@ -4,7 +4,8 @@ import {readFileSync,writeFileSync,cpSync,mkdirSync,rmSync,mkdtempSync,existsSyn
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {spawnSync} from 'node:child_process'
-import {Suite,newAnswer} from '../../dev/skills/bench-review/scripts/suite.mjs'
+import {Suite} from './lib/suite.mjs'
+import {answerText,confirmedAnswer} from './suite-fixture.mjs'
 import {planTicket,planReview} from './management.mjs'
 import {item,json,plan,lockProtocol,read,hash} from './packets.mjs'
 
@@ -28,7 +29,7 @@ test('live --suite 與 verify 使用同一份題版、原答與評閱，失敗�
   const repo=resolve(import.meta.dirname,'../..')
   const suite='score-x-topics', base=join(root,'benchmarks',suite)
   const runner=join(root,'benchmarks/score-x')
-  for(const path of ['dev/skills/bench-review','scripts/benchmark-x.mjs','skills/score-x/SKILL.md','skills/score-x/references/grading.md',
+  for(const path of ['benchmarks/score-x/lib','scripts/benchmark-x.mjs','skills/score-x/SKILL.md','skills/score-x/references/grading.md',
     ...['management.mjs','evaluate.mjs','packets.mjs','live.mjs','verify.mjs','freeze.sha256','plan/protocol.json','plan/controls.json'].map(f=>'benchmarks/score-x/'+f)]){
     cpSync(join(repo,path),join(root,path),{recursive:true})
   }
@@ -36,7 +37,8 @@ test('live --suite 與 verify 使用同一份題版、原答與評閱，失敗�
   mkdirSync(join(base,'answers/W1'),{recursive:true})
   const put=(file,value)=>writeFileSync(join(base,file),value)
   put('cases/dev.yaml','- vars: {id: W1, question: "$score-x 3 組網頁開發相關的"}\n- vars: {id: R1, question: "$score-x 20 推理相關的"}\n')
-  put('answers/W1/1.md',newAnswer({body:'HIDDEN_REFERENCE',score:1,reason:'HIDDEN_REASON'}))
+  const body='HIDDEN_REFERENCE\n', metadata={score:1,ai_score:1,reason:'HIDDEN_REASON'}
+  put('answers/W1/1.md',answerText(body,{...metadata,status:'draft'}))
   const s=new Suite(root,suite)
   const live=(out,ok=true)=>run(['live.mjs',out,'--suite',suite,'W1'],ok)
   const verify=(out,ok=true)=>run(['verify.mjs',out],ok)
@@ -50,8 +52,7 @@ test('live --suite 與 verify 使用同一份題版、原答與評閱，失敗�
   put('rubric.md','RUBRIC_ONLY_FOR_JUDGE')
   assert.match(live('blocked',false),/有效定稿/)
   assert(!existsSync(join(root,'blocked')))
-  const c=s.case('W1'), a=s.answer(c,1)
-  s.save('W1',1,{...c,hash:a.hash,status:'confirmed',reason:a.meta.reason,score:1,body:a.body})
+  put('answers/W1/1.md',confirmedAnswer(suite,s.case('W1'),1,body,metadata))
   writeFileSync(join(root,'auth.json'),'{}')
   // PATH 只有本測試的離線替身。絕不執行真實 CLI。
   writeFileSync(join(root,'codex'),'#!'+process.execPath+'\n'+

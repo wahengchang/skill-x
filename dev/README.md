@@ -6,19 +6,27 @@
 
 ## 第一次使用
 
-在 repo 根目錄執行一次 `./scripts/setup-dev-skills.sh`，再開啟此專案的新對話。腳本把三個 skill 放入本機 `.agents/skills/`。遇到內容不同的同名副本會停止，先備份並移走舊副本再重跑。
+在 repo 根目錄執行一次 `./scripts/setup-dev-skills.sh`，再開啟此專案的新對話。腳本將 `$promptfoo` 和 `$gepa` 安裝到本機 `.agents/skills/`。遇到內容不同的同名副本會停止，先確認來源並備份、移走舊副本再重跑。
 
 ### 選用固定版 benchmark-x
 
-維護者可從已下載的 benchmark-x checkout 安裝專案內的 `$bench-review`。在 Skill-x 根目錄用 Node.js 22.20 以上執行，將環境變數指向維護者提供的固定版 checkout 絕對路徑。
+有讀取權限的維護者可從已下載的 benchmark-x checkout 安裝專案內的 `$bench-review`。請向維護者取得 [安裝程式指定的版本](../scripts/benchmark-x.mjs)，確認 checkout 的 `git rev-parse HEAD` 相符。使用 Node.js 22.20 以上，在 Skill-x 根目錄執行下列命令，將範例路徑替換為該 checkout 的實際絕對路徑。
 
 ```sh
-export BENCHMARK_X_CHECKOUT="/path/to/benchmark-x"
-sh scripts/install-bench-review.sh
-sh .agents/skills/bench-review/scripts/open.sh score-x-topics --ready W1
+BENCHMARK_X_CHECKOUT="/path/to/benchmark-x" sh scripts/install-bench-review.sh
+sh .agents/skills/bench-review/scripts/open.sh score-x-topics
 ```
 
-安裝使用本機檔案，沿用相同的專案副本。若目的地已有不同版本，先備份並移走該副本再執行。可用同一個 checkout 在其他專案做一次安裝。設定 `BENCHMARK_X_CHECKOUT` 時，[Score-x 指令](../benchmarks/score-x/README.md)會直接讀取這個固定 checkout 的評閱模組。若版本錯誤或缺少入口，請依錯誤訊息核對 checkout 後重試。取消設定後，Score-x 指令回到 Skill-x 隨附模組。
+也可在同一個命令前設定 `BENCHMARK_X_CHECKOUT` 並執行 `./scripts/setup-dev-skills.sh`，一次完成專案工具安裝。腳本以本機檔案安裝，重跑可沿用相同副本。若專案中已有不同版本，先確認來源、備份並移出 `.agents/skills/`，再重跑。以前安裝到使用者目錄的舊副本請自行確認來源，若它會優先被載入，先備份並移出 skills 搜尋路徑。現有題組和評閱資料可沿原路徑使用。
+
+缺少來源、版本不符或無讀取權限時，請向維護者取得乾淨的固定版 checkout。[公開 Score-x 安裝與離線評分](../benchmarks/score-x/README.md)使用隨附模組，可直接執行。要指定 Score-x 使用固定版模組時，才在個別指令前加上 `BENCHMARK_X_CHECKOUT`。
+
+由終端輸出的本機網址進入題組。選題後可在 ⋯ 選單隱藏原分數，填分數和理由後按 **Save**，再按 **Approve** 定稿。以下命令核對資料格式和 W1 的定稿資格。
+
+```sh
+sh .agents/skills/bench-review/scripts/open.sh score-x-topics --check
+sh .agents/skills/bench-review/scripts/open.sh score-x-topics --ready W1
+```
 
 ## 平常怎麼用
 
@@ -54,6 +62,6 @@ sh .agents/skills/bench-review/scripts/open.sh score-x-topics --ready W1
 | `$promptfoo` | [promptfoo-evals](https://github.com/promptfoo/promptfoo/tree/f248b59b641d350a86b1776a40d4e01a9b8ec395/plugins/promptfoo/skills/promptfoo-evals) 與同版的 [local-prerequisites.md](https://github.com/promptfoo/promptfoo/blob/f248b59b641d350a86b1776a40d4e01a9b8ec395/plugins/promptfoo/skills/promptfoo-provider-setup/references/local-prerequisites.md) | [MIT](skills/promptfoo/LICENSE) |
 | `$gepa` | [gepa-optimize-anything](https://github.com/gepa-ai/gepa/tree/a1c0d0339aaac1b547448c3b7f0aa7eab63ecc47/.claude/skills/gepa-optimize-anything) | [MIT](skills/gepa/LICENSE) |
 
-`$bench-review` 為本專案自製，隨附的套件見[版本與授權](skills/bench-review/vendor/README.md)。
+本機 Score-x 評分模組隨附的 YAML 套件見[版本與授權](../benchmarks/score-x/lib/vendor/README.md)。完整盲評工具的授權告示隨固定版提供。
 
 本專案保留上游操作說明，調整呼叫名稱、明確觸發設定與套件內引用，補入本地使用慣例。GEPA 省略 Claude 外掛清單以保留短名稱。Git 只追蹤 `SKILL.md.in` 模板，避免公開安裝時把開發工具也列入。

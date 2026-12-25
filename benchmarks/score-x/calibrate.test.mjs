@@ -4,7 +4,8 @@ import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync
 import {spawnSync} from 'node:child_process'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
-import {Suite,newAnswer} from '../../dev/skills/bench-review/scripts/suite.mjs'
+import {Suite} from './lib/suite.mjs'
+import {answerText,confirmedAnswer} from './suite-fixture.mjs'
 import {flags,plan} from './packets.mjs'
 
 const question='$score-x 3 組網頁開發相關的',source='背景材料',rubric='整份 1 到 4 分'
@@ -41,7 +42,7 @@ function fixture(t,scores=human) {
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   const runner=join(root,'benchmarks/score-x')
   const repo=resolve(import.meta.dirname,'../..')
-  for(const path of ['dev/skills/bench-review','scripts/benchmark-x.mjs',
+  for(const path of ['benchmarks/score-x/lib','scripts/benchmark-x.mjs',
     ...['calibrate.mjs','management.mjs','evaluate.mjs','live.mjs','packets.mjs','freeze.sha256',
         'plan/protocol.json','plan/controls.json'].map(f=>'benchmarks/score-x/'+f)])
     cpSync(join(repo,path),join(root,path),{recursive:true})
@@ -57,9 +58,9 @@ function fixture(t,scores=human) {
   const c=suite.case('W1')
   for(const [i,body] of bodies.entries()) {
     const n=i+1
-    put('answers/W1/'+n+'.md',newAnswer({body,score:3,reason:'SECRET_REASON_'+n}).replace('status:','author: SECRET_AUTHOR\nstatus:'))
-    const a=suite.answer(c,n)
-    suite.save('W1',n,{...c,hash:a.hash,status:'confirmed',score:scores[i],reason:a.meta.reason,body})
+    put('answers/W1/'+n+'.md',confirmedAnswer(suite.name,c,n,body,{
+      author:'SECRET_AUTHOR',score:scores[i],ai_score:3,reason:'SECRET_REASON_'+n,
+    }))
   }
   writeFileSync(join(root,'codex'),'#!'+process.execPath+'\n('+fakeCLI.toString()+')()',{mode:0o700})
   writeFileSync(join(root,'auth.json'),'{}')
@@ -78,7 +79,7 @@ function fixture(t,scores=human) {
   return {root,base,put,out,get,run,runAt,calls,suite}
 }
 
-// 只複製 W1，沿用人工介面的初始檔頭與 Suite.save。建立歷史批次後撤掉假登入和 CLI。
+// 只複製 W1，使用人工介面的檔頭。建立歷史批次後撤掉假登入和 CLI。
 function rescoreFixture(t) {
   const {root,out,run,suite,get}=fixture(t)
   run()
@@ -91,13 +92,10 @@ function rescoreFixture(t) {
   const {description,group}=suite.case('W1')
   writeFileSync(join(base,'cases/dev.yaml'),JSON.stringify([{description,group,vars:{id:'W1',question,source}}]))
   for(const file of ['README.md','rubric.md']) writeFileSync(join(base,file),suite.read(file))
-  for(const [i,body] of bodies.entries())
-    writeFileSync(path(i+1),'---\nstatus: draft\nscore: null\nai_score: null\nreason: null\n---\n'+body)
-  const copy=new Suite(local,'w1-human')
   function save(n,score,reason) {
-    const {hash,body}=copy.answer(copy.case('W1'),n)
-    copy.save('W1',n,{hash,body,status:'draft',score,reason})
+    writeFileSync(path(n),answerText(bodies[n-1],{status:'draft',score,ai_score:null,reason}))
   }
+  for(const n of [1,2,3]) save(n,null,null)
   function rescore(ok=true,args=[local],preload=[]) {
     const result=spawnSync(process.execPath,['--permission','--allow-fs-read='+root,...preload,
       join(root,'benchmarks/score-x/calibrate.mjs'),'rescore',out,...args],{
@@ -195,7 +193,7 @@ test('離線重評兩次讀到不同的已存分數時不輸出',t=>{
   save(1,1,'已完成')
   // 在子程序第二次讀取時模擬一次完整保存，避免依賴計時或實際競爭寫檔。
   const hook=join(root,'change.mjs')
-  writeFileSync(hook,`import {Suite} from './dev/skills/bench-review/scripts/suite.mjs'
+  writeFileSync(hook,`import {Suite} from './benchmarks/score-x/lib/suite.mjs'
     const read=Suite.prototype.read
     let count=0
     Suite.prototype.read=function(file){
@@ -317,7 +315,7 @@ test('限定 W1 三份同版有效定稿，缺件、草稿、失效、換份、�
 })
 
 test('離線重驗拒收換答、缺件、設定與原始紀錄、評閱、統計被修改，以及事後重新定稿',t=>{
-  const {get,out,run,suite}=fixture(t)
+  const {get,out,run,suite,put}=fixture(t)
   run()
   for(const [name,change] of [
     ['config',c=>{c.flags.pop()}],
@@ -346,7 +344,7 @@ test('離線重驗拒收換答、缺件、設定與原始紀錄、評閱、統�
   writeFileSync(path,raw)
   run('verify')
   const c=suite.case('W1'),a=suite.answer(c,1)
-  suite.save('W1',1,{...c,hash:a.hash,status:'confirmed',reason:'重新定稿',score:2,body:a.body})
+  put('answers/W1/1.md',confirmedAnswer(suite.name,c,1,a.body,{...a.meta,reason:'重新定稿',score:2}))
   assert.match(run('verify',false),/校準清單不符/)
 })
 

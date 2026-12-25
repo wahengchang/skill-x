@@ -39,7 +39,7 @@ M2 桌面版的 `sync-helper` 每五分鐘檢查 GitHub `main`。兩台各自從
 
 ## 維護者評測工具
 
-[開發用 skills 速查指南](dev/README.md)說明如何在本機載入三個開發用 skills。一般安裝只包含上表六項。
+[開發用 skills 速查指南](dev/README.md)說明如何安裝 Promptfoo、GEPA，以及如何選用固定版本的完整盲評工具。一般安裝只包含上表六項。
 
 [歷史評測報告](docs/benchmark-reports/README.md)收錄 Say-x 和 Score-x 的報告與離線重驗入口。
 

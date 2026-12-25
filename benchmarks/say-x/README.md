@@ -5,7 +5,7 @@
 | 想調整什麼 | 檔案 |
 | --- | --- |
 | 使用者怎麼問、模型拿到哪些資料 | [cases/dev.yaml](cases/dev.yaml) 的 `question` 與 `source`。五題共用第一題的訂單規格。 |
-| 每題好、普通、差的答案與分數 | 改用貼近實際用法的 [say-x-modes](../say-x-modes/README.md)，用 `$bench-review 開啟 say-x-modes` 在網頁上修改 |
+| 每題好、普通、差的答案與分數 | 改用貼近實際用法的 [say-x-modes](../say-x-modes/README.md)。依[維護者安裝步驟](../../dev/README.md#選用固定版-benchmark-x)裝好評閱工具後，用 `$bench-review 開啟 say-x-modes` 在網頁上修改。 |
 | 怎樣算答得好 | [rubric.md](rubric.md) 的逐題必過條件 |
 | 程式如何初篩 | [checks.cjs](checks.cjs) 與 [examples/calibration.json](examples/calibration.json) 的正反例 |
 | 最後才用的獨立題目 | [cases/holdout.yaml](cases/holdout.yaml)，不在預設測試清單 |

@@ -4,7 +4,7 @@
 
 固定計畫用四種請求測試選題與規則設計，再以另一題驗證已固定的流程。[首輪報告](../../docs/benchmark-reports/score-x/first.md)記錄實測結果、反例和限制。首輪素材、作答、反例和程式均為本基準自製，設計和機評原文由該次執行產生。JudgeBench 只借用客觀對錯配對，RubricBench 只借用逐條檢查與表面偏誤測試。沒有引入外部題文、標註或評分程式。首輪資料隨專案提供，未另訂資料授權，也沒有使用者認可事件。下方的 W1 校準另用[管理題組](../score-x-topics/README.md)的人工定稿。
 
-以下指令預設使用隨附的評閱工具。已準備固定版 benchmark-x 的維護者可[指定本機 checkout](../../dev/README.md#選用固定版-benchmark-x)，沿用相同的 `node benchmarks/score-x/…` 指令；離線資格檢查改用該節的專案安裝路徑。
+以下評分、資格檢查與重驗指令使用隨附的本機模組。需要在網頁盲評、定稿或轉換題組時，請依[維護者安裝步驟](../../dev/README.md#選用固定版-benchmark-x)選用固定版本。
 
 ## 用 W1 三份人工定稿校準評審
 
@@ -62,7 +62,7 @@ node benchmarks/score-x/calibrate.mjs rescore "$out" "$copyRoot"
 
 執行前在 score-x-topics 題組備妥非空白的 `rubric.md` 和每題至少一份依目前規則人工定稿的範例。只跑 W1 時只要求 W1 的範例。若缺件，會在檢查登入與呼叫模型之前停止。不要把草稿改成定稿來跳過檢查。
 
-在 repo 根目錄執行 `sh dev/skills/bench-review/scripts/open.sh score-x-topics --ready W1` 可離線檢查 W1 的評測資格。省略 W1 會檢查整組。預檢失敗先處理缺件，通過才執行下方命令。
+在 repo 根目錄執行 `sh dev/skills/bench-review/scripts/open.sh score-x-topics --ready W1` 可離線檢查 W1 的評測資格。省略 W1 會檢查整組。舊路徑保留 `--ready` 和 `--check`。預檢失敗先處理缺件，通過才執行下方命令。
 
 以下第一個 node 指令會使用登入的 Codex CLI，每題一次生成、一次盲評。生成時依序提供只用所附材料、不用工具的指令、score-x 原文、分級參考、原始請求和選填材料。題數沿用請求，W1 仍要求三組。評審收到問題、材料、原答與 rubric.md，定稿範例只用來檢查啟用資格。省略最後的 W1 會跑整個開發題組。
 
@@ -78,7 +78,7 @@ node benchmarks/score-x/verify.mjs "$out"
 
 ## 離線重驗
 
-從 repo 根目錄執行。需 Node.js 24（首輪 v24.21.0），使用內建模組及 repo 內的 bench-review 套件。凍結計畫的離線重驗不讀私人草稿或其他題組。請保留同版 `skills/score-x`，用來核對輸入雜湊。
+從 repo 根目錄執行。需 Node.js 24（首輪 v24.21.0），使用內建模組及隨附的本機評分模組。凍結計畫的離線重驗不讀私人草稿或其他題組。請保留同版 `skills/score-x`，用來核對輸入雜湊。
 
 ```sh
 node --test benchmarks/score-x/tests.mjs
