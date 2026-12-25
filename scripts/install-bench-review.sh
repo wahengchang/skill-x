@@ -4,6 +4,10 @@
 set -eu
 cd -P -- "$(dirname -- "$0")/.."
 
+if [ "${BENCHMARK_X_CHECKOUT+x}" = x ]; then
+  exec node scripts/benchmark-x.mjs "$@"
+fi
+
 dest="$HOME/.agents/skills/bench-review"
 link="$HOME/.claude/skills/bench-review"
 case "${1:-}" in ''|--replace) ;; *) echo "用法：$0 [--replace]" >&2; exit 2 ;; esac

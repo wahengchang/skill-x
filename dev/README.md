@@ -2,11 +2,23 @@
 
 想看 AI 起草的答案、修改內容和分數，用 `$bench-review`。想知道改完有沒有退步，用 `$promptfoo`。已有可信的評分方法，想找出表現更好的寫法，用 `$gepa`。
 
-第一次想看實際資料，可從 [say-x 試跑目錄](../benchmarks/say-x/README.md)或[五題結果](../benchmarks/say-x/reports/pilot-01.md)開始。
+第一次想看實際資料，可從 [say-x 試跑目錄](../benchmarks/say-x/README.md)或[五題結果](../docs/benchmark-reports/say-x/pilot-01.md)開始。
 
 ## 第一次使用
 
 在 repo 根目錄執行一次 `./scripts/setup-dev-skills.sh`，再開啟此專案的新對話。腳本把三個 skill 放入本機 `.agents/skills/`。遇到內容不同的同名副本會停止，先備份並移走舊副本再重跑。
+
+### 選用固定版 benchmark-x
+
+維護者可從已下載的 benchmark-x checkout 安裝專案內的 `$bench-review`。在 Skill-x 根目錄用 Node.js 22.20 以上執行，將環境變數指向維護者提供的固定版 checkout 絕對路徑。
+
+```sh
+export BENCHMARK_X_CHECKOUT="/path/to/benchmark-x"
+sh scripts/install-bench-review.sh
+sh .agents/skills/bench-review/scripts/open.sh score-x-topics --ready W1
+```
+
+安裝使用本機檔案，沿用相同的專案副本。若目的地已有不同版本，先備份並移走該副本再執行。可用同一個 checkout 在其他專案做一次安裝。設定 `BENCHMARK_X_CHECKOUT` 時，[Score-x 指令](../benchmarks/score-x/README.md)會直接讀取這個固定 checkout 的評閱模組。若版本錯誤或缺少入口，請依錯誤訊息核對 checkout 後重試。取消設定後，Score-x 指令回到 Skill-x 隨附模組。
 
 ## 平常怎麼用
 

@@ -1,6 +1,6 @@
 # say-x 試跑
 
-先讀 [第一輪結果](reports/pilot-01.md)，再從下列檔案調整題目和判準。
+先讀 [第一輪結果](../../docs/benchmark-reports/say-x/pilot-01.md)，再從下列檔案調整題目和判準。
 
 | 想調整什麼 | 檔案 |
 | --- | --- |

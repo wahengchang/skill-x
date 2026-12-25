@@ -28,7 +28,7 @@ test('live --suite 與 verify 使用同一份題版、原答與評閱，失敗�
   const repo=resolve(import.meta.dirname,'../..')
   const suite='score-x-topics', base=join(root,'benchmarks',suite)
   const runner=join(root,'benchmarks/score-x')
-  for(const path of ['dev/skills/bench-review','skills/score-x/SKILL.md','skills/score-x/references/grading.md',
+  for(const path of ['dev/skills/bench-review','scripts/benchmark-x.mjs','skills/score-x/SKILL.md','skills/score-x/references/grading.md',
     ...['management.mjs','evaluate.mjs','packets.mjs','live.mjs','verify.mjs','freeze.sha256','plan/protocol.json','plan/controls.json'].map(f=>'benchmarks/score-x/'+f)]){
     cpSync(join(repo,path),join(root,path),{recursive:true})
   }

@@ -1,6 +1,6 @@
 # say-x 開發基準第二版
 
-[基準報告](../reports/baseline-02.md) · [逐次結果](../reports/baseline-02.json) · [第一輪原報告](../reports/pilot-01.md) · [第一輪 S02](../reports/pilot-01/S02.md)
+[基準報告](../reports/baseline-02.md) · [逐次結果](../reports/baseline-02.json) · [第一輪原報告](../../../docs/benchmark-reports/say-x/pilot-01.md) · [第一輪 S02](../reports/pilot-01/S02.md)
 
 本版只測指定 skill 加上題文時的回答。執行入口為本目錄，無須舊的 Promptfoo 設定或其他判準。原報告保留當時的相對連結與分數，其中歷史判準連結不屬於本套件。正式指令沿用 repo 內 [say-x](../../../skills/say-x/SKILL.md)。
 

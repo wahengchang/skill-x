@@ -1,8 +1,10 @@
 # score-x 出題與判分基準
 
-[跨模型補測](cross-model/README.md)沿用同一套判準，比較 Codex Luna、OpenCode DeepSeek V4.1 Flash 與首輪 Sol 的出題和判分結果。
+[跨模型補測](../../docs/benchmark-reports/score-x/cross-model.md)沿用同一套判準，比較 Codex Luna、OpenCode DeepSeek V4.1 Flash 與首輪 Sol 的出題和判分結果。
 
-固定計畫用四種請求測試選題與規則設計，再以另一題驗證已固定的流程。[首輪報告](REPORT.md)記錄實測結果、反例和限制。首輪素材、作答、反例和程式均為本基準自製，設計和機評原文由該次執行產生。JudgeBench 只借用客觀對錯配對，RubricBench 只借用逐條檢查與表面偏誤測試。沒有引入外部題文、標註或評分程式。首輪資料隨專案提供，未另訂資料授權，也沒有使用者認可事件。下方的 W1 校準另用[管理題組](../score-x-topics/README.md)的人工定稿。
+固定計畫用四種請求測試選題與規則設計，再以另一題驗證已固定的流程。[首輪報告](../../docs/benchmark-reports/score-x/first.md)記錄實測結果、反例和限制。首輪素材、作答、反例和程式均為本基準自製，設計和機評原文由該次執行產生。JudgeBench 只借用客觀對錯配對，RubricBench 只借用逐條檢查與表面偏誤測試。沒有引入外部題文、標註或評分程式。首輪資料隨專案提供，未另訂資料授權，也沒有使用者認可事件。下方的 W1 校準另用[管理題組](../score-x-topics/README.md)的人工定稿。
+
+以下指令預設使用隨附的評閱工具。已準備固定版 benchmark-x 的維護者可[指定本機 checkout](../../dev/README.md#選用固定版-benchmark-x)，沿用相同的 `node benchmarks/score-x/…` 指令；離線資格檢查改用該節的專案安裝路徑。
 
 ## 用 W1 三份人工定稿校準評審
 
