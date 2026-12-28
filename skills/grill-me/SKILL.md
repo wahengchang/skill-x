@@ -1,6 +1,7 @@
 ---
 name: grill-me
 hide: true
+disable-model-invocation: true
 description: 針對使用者提供的計畫逐輪追問，直到每個設計分支與依賴決策都取得共識；使用者想壓力測試想法或說出 grill 類觸發語時使用。
 ---
 # Grill Me

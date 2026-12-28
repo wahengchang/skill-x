@@ -1,5 +1,7 @@
 ---
 name: say-x
+hide: true
+disable-model-invocation: true
 description: 為習慣工程式思考的讀者解釋、比較或檢視技術與非技術問題。僅在使用者明確呼叫 $say-x 或要求使用 say-x 時啟用，支援 light、medium、heavy，預設 medium。
 ---
 
