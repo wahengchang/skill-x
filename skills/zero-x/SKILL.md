@@ -6,7 +6,9 @@ description: >-
 
 # Zero X
 
-讓 AI 能以較少的 Context 找到正確資訊、理解責任並完成任務，同時降低資產的維護成本。適應專案，不要求專案適應本 Skill。
+讓 AI 能以較少的 Context 找到正確資訊、理解責任並完成任務，也讓人找得到、改得動，出錯時查得出是哪一條造成的。適應專案，不要求專案適應本 Skill。
+
+本 Skill 執行次數少、影響大，執行時以正確為先，不為節省時間或 Context 略過必要的讀取、比較與驗證。產出的資產會被反覆讀取，仍須精簡。
 
 ## 管理範圍
 
@@ -25,39 +27,42 @@ description: >-
 
 - `intent`：create / evolve / reorganize / review（僅要求審查或影響分析時採用 review）。
 - `targets`：指定資產及必要的關聯資產。
-- `depth`：light（局部、必要依賴）/ heavy（系統性探索、跨資產影響與重構）。
+- `depth`：light（局部、必要依賴）/ heavy（系統性探索、跨資產影響與重構）。拆分或重構預設 heavy。
 - `phase`：explore / build / maintain / mixed / unknown；只在階段影響設計時判斷，不以單一訊號推定。
 - `actions`：從 impact / audit / create / edit / restructure / sync 選擇並組合；變更後須 verify。
 - `factors`：本次真正影響設計的因素；可自行增減。
-- `approach`：direct（直接設計）/ comparative（比較有實質差異的方案）。
+- `approach`：direct（直接設計，預設）/ comparative（提出 2–3 種方案，條件見 Decide）。
 
 優先自行決定。只有未能從專案證據解決、且會實質改變目標或範圍的問題，才向使用者確認；必要時進行逐題釐清（如可用的 `$grill-me`）。Heavy 不代表可任意修改無關資產；使用者指定的限制優先。
 
-## Context 入口（按需載入）
+## Context 入口（逐層載入）
 
-以下路徑相對於本 Skill 的根目錄。不要一次讀取所有文件，也不要將參考內容全部複製到產出。
+這裡列常用入口及觸發條件。更深的參考、模板與工具由各分支按需指出。找不到該讀哪份時才查 [INDEX.md](INDEX.md)。路徑以所在文件為基準。完整讀取選定的文件；適用性不明時先讀相關分支及例外，查證後仍會影響判斷才詢問。涉及重構的入口和捷徑須先通過下列條件。
 
 | 何時讀取 | 路徑 |
 |---|---|
 | 每次執行：選擇設計因素及驗證標準 | [references/design-factors.md](references/design-factors.md) |
-| 需要具體影響分析、檢查、建立、修改、重構或同步 | [references/actions.md](references/actions.md) |
-| 專案階段可能影響設計 | [references/project-phases.md](references/project-phases.md) |
-| 涉及路徑、入口、知識分配、重複、載入或跨資產依賴 | [references/context-architecture.md](references/context-architecture.md) |
+| 需要具體影響分析、檢查、建立、修改、重構或同步，或要掃描大量資產 | [references/actions.md](references/actions.md) |
+| 拆分過大的文件、合併、分層或重構內容；涉及路徑、入口、知識分配、重複、載入或跨資產依賴 | [references/context-architecture.md](references/context-architecture.md) |
 | 建立或修改 Skill | [references/skill-design.md](references/skill-design.md) |
 | 設計 Agent Team、角色或設定 | [references/agent-team-design.md](references/agent-team-design.md) |
 | 建立或修改 AGENTS.md 等指令入口 | [references/instruction-design.md](references/instruction-design.md) |
 | 整理 Docs、目錄、索引、文件入口或重複性 | [references/docs-architecture.md](references/docs-architecture.md) |
-| 需要比較方案、整理影響範圍或回報結果的簡潔格式 | [templates/work-notes.md](templates/work-notes.md)（可選） |
-| 從零設計 Skill、指令入口或 Codex 角色，且需要起點 | [templates/skill-starter.md](templates/skill-starter.md)、[templates/instructions-starter.md](templates/instructions-starter.md)、[templates/agent.toml](templates/agent.toml)（擇一，可選） |
-| Codex 特有的載入或角色設定 | [references/platforms/codex.md](references/platforms/codex.md) |
-| 大量資產、路徑或變更搜尋 | [scripts/scan.py](scripts/scan.py)（可選，唯讀；用法見 actions） |
+
+## 重構必經條件
+
+1. 拆分或重構前完整閱讀目標文件。確認各規則的政策來源、適用條件、例外、獨有資訊、權限及受影響的入口和依賴。移除前也要確認替代入口及資訊去向。
+2. 保留原意，不擅改專業事實或超出授權。文字相同也要有共同政策來源、連動修改的證據才合併。可能引入矛盾、改變原意或指向不明時，先補讀查證；仍不能確認就停在受影響步驟，先討論再改。
+3. 既有衝突查不清時，保留原文、來源與原閱讀路徑，暫緩相關合併並集中列為待裁決，繼續其餘工作。待裁決項不算通過。指向明確的純技術路徑同步可在授權內直接做並回報。
+
+從類型參考、目錄或捷徑進入也適用。執行前完整讀取 [執行動作](references/actions.md) 及其指出的適用細節。
 
 ## 執行流程
 
-僅要求審查或影響分析時保持唯讀；要求新增、調整、整理或同步時，完成修改與驗證。
+僅要求審查或影響分析時保持唯讀。要求新增、調整、整理或同步時，依重構必經條件及 Decide 完成可執行的修改與驗證。
 
-1. **Ground — 理解現況。** 確定目標、讀取適用的本地指令，探索現有資產、實際路徑、載入機制及相關證據。若指定 PR 或 Refactor，閱讀相關差異與目前版本，區分提案與已落地狀態。先找入口、目錄及引用，再按需要展開，不預設掃讀全庫。涉及 PR 時優先搜尋舊名稱與失效入口。
-2. **Decide — 選擇設計。** 判斷參數，選擇 Factors、Actions 及相應參考文件，確定應保留、修改與同步的資產。簡單任務直接設計；存在重大取捨才比較方案。遇到陌生平台或證據不足時，按需查閱官方規格、專案現況或可靠案例，不把外部研究設為固定步驟。
-3. **Execute — 落實變更。** 按選定 Actions 實際建立、編輯、移動、拆分、合併或移除資產；同步必要入口及正反向引用。尊重現有慣例和使用者未完成的修改。刪除前確認依賴與獨有資訊。不額外建立無用途的規範、報告或資料夾。若缺乏寫入權限，交付可直接套用的檔案或 patch，並說明限制。
-4. **Verify — 驗證結果。** 依本次 Factors 與目標檢查最終差異、路徑、受影響入口、指令及角色一致性；確認格式和平台支援（如適用），Docs 獨有內容沒有遺失，無關資產沒有被修改。需要時以新 Agent 的視角推演代表性任務。修正本次引入的問題；區分靜態驗證、推演與實際 runtime 測試。
+1. **Ground — 理解現況。** 確定目標、讀取適用的本地指令，探索現有資產、實際路徑、載入機制及相關證據。若指定 PR 或 Refactor，閱讀相關差異與目前版本，區分提案與已落地狀態。先找入口、目錄及引用，再按需展開。涉及 PR 時優先搜尋舊名稱與失效入口。
+2. **Decide — 選擇設計。** 判斷參數，選擇 Factors、Actions 及參考文件。預設直接設計。三項**同時成立**才給 2–3 種方案：有兩種以上真正不同且可行的拆法；專案證據無法判斷哪個較好；選錯難以復原，例如要搬動大量檔案或改變他人引用的入口。每版只給不同拆分角度的結構草圖，格式見 actions。標明推薦後等待使用者選擇，選定前不動檔案。陌生平台或證據不足時，按需查閱官方規格、專案現況或可靠案例。
+3. **Execute — 落實變更。** 按選定 Actions 執行並同步必要入口及正反向引用。局部修改時若發現檔案過大或入口攤平，只提醒。尊重現有慣例和使用者未完成的修改，達到目標即停。若缺乏寫入權限，交付可直接套用的檔案或 patch，並說明限制。
+4. **Verify — 驗證結果。** 依本次 Factors 與目標核對差異、資訊完整性、指令及角色一致性、實際路徑與平台支援。重構預設由當前 Agent 做語意核對，細項及獨立 Agent 的選用條件見拆分文件的「驗證」。修正本次引入的問題，區分語意核對、推演及實際工具測試。
 5. **Finish — 回報結果。** 使用使用者的語言簡述實際完成的變更、路徑、重要決策、驗證及限制；必要時交代 Depth 與 Factors。不預設產出持久化報告。若僅要求 review 或 impact，保持唯讀。
