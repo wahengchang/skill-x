@@ -1,6 +1,6 @@
 # Action Pool — 執行動作池
 
-依任務組合動作，使用選定 Factors。單獨 impact 或 audit（使用者僅要求檢查）保持唯讀；要求優化、建立或同步時應完成實際修改與驗證。
+依任務組合動作，使用選定 Factors。先出三個版本、整理影響範圍或回報結果時，格式見 [work-notes.md](../templates/work-notes.md)。搜尋大量資產、檢查引用或產生目錄時，用 [scan.py](../scripts/scan.py)，用法見本文最後一節。單獨 impact 或 audit（使用者僅要求檢查）保持唯讀；要求優化、建立或同步時應完成實際修改與驗證。
 
 ## impact — 影響分析
 
@@ -23,7 +23,7 @@
 
 ## restructure — 重構
 
-按需求拆分、合併、搬移、改名、淘汰。先確認獨有資訊、責任、依賴與替代入口；必要時保留歷史版本的用途標示。同步舊路徑、角色、引用及導航；不要求永遠保留舊入口。Docs 只調整資訊組織，不擅自改寫專業事實。避免覆蓋未經授權的變更，確認實際差異。
+按需求拆分、合併、搬移、改名、淘汰。先確認獨有資訊、責任、依賴與替代入口；必要時保留歷史版本的用途標示。拆分時依 [拆分大文件](context-architecture/splitting.md) 先歸類、畫出分支，再動檔案。同步舊路徑、角色、引用及導航；不要求永遠保留舊入口。Docs 只調整資訊組織，不擅自改寫專業事實。避免覆蓋未經授權的變更，確認實際差異。
 
 ## sync — 同步
 
@@ -31,7 +31,7 @@
 
 ## verify — 驗證所有實際變更
 
-檢視變更差異、實際入口、格式、依賴、資訊保留及本次 Factors。若有權限與適當工具，執行與變更有關的 runtime 驗證；否則標記靜態檢查或推演。不得聲稱未做的測試已通過。
+檢視變更差異、實際入口、格式、依賴、資訊保留及本次 Factors。有拆分時，另做 [拆分大文件](context-architecture/splitting.md) 的驗證，並重新產生目錄。若有權限與適當工具，執行與變更有關的 runtime 驗證；否則標記靜態檢查或推演。不得聲稱未做的測試已通過。
 
 ## 可選唯讀掃描工具
 
@@ -42,6 +42,8 @@ python3 <skill-dir>/scripts/scan.py inventory --root <repo>
 python3 <skill-dir>/scripts/scan.py references --root <repo>
 python3 <skill-dir>/scripts/scan.py check-paths --root <repo>
 python3 <skill-dir>/scripts/scan.py impact --root <repo> --keyword 'src/old-api' --keyword 'OLD_ENV'
+python3 <skill-dir>/scripts/scan.py catalog --entry <入口檔案>          # 印出攤平目錄，存成入口旁的 INDEX.md
+python3 <skill-dir>/scripts/scan.py catalog --entry <入口檔案> --check  # 目錄過期時回傳 1
 ```
 
-`--json` 可輸出結構化結果；`--include-self` 可掃描本 Skill（預設排除自身）。掃描器辨識常見文字資產、Markdown inline links 與程式碼標記、TOML 內的明確檔案路徑；以保守方式處理目錄引用。未覆蓋任意自然語言路徑、動態路徑、非標準設定、完整 Markdown 語法或語意依賴。無法解析的候選路徑分為 missing（明確相對連結）、uncertain（可能受執行目錄影響）或 ambiguous（存在多個可能目標）；只有 missing 使 check-paths 回傳 1。結果不是刪除或修改的授權。若工具不可用，改用原生搜尋及檔案讀取。
+`--json` 可輸出結構化結果；`--include-self` 可掃描本 Skill（預設排除自身）。掃描器辨識常見文字資產、Markdown inline links 與程式碼標記、TOML 內的明確檔案路徑；以保守方式處理目錄引用。未覆蓋任意自然語言路徑、動態路徑、非標準設定、完整 Markdown 語法或語意依賴。無法解析的候選路徑分為 missing（明確相對連結）、uncertain（可能受執行目錄影響）或 ambiguous（存在多個可能目標）；只有 missing 使 check-paths 回傳 1。`catalog` 從入口沿引用列出同目錄下的全部檔案，被多處引用的只列在最淺的位置，沒有引用的另列一區；它不寫檔。結果不是刪除或修改的授權。若工具不可用，改用原生搜尋及檔案讀取。

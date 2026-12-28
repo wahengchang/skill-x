@@ -171,7 +171,8 @@ def graph(root, records):
             if dest:
                 edge['target_type'] = 'directory' if dest.is_dir() else 'file'
                 # 目錄引用不代表所有子文件都會載入。
-                if dest in records and dest.is_file():
+                # 產生的目錄列出所有檔案，不能算成真正的入口引用。
+                if dest in records and dest.is_file() and not rec['text'].startswith(INDEX_NOTE):
                     forward[p].add(dest)
             edges.append(edge)
     roots = [p for p, r in records.items() if r['type'] != 'doc']
@@ -185,14 +186,95 @@ def graph(root, records):
     return edges, visited
 
 
+INDEX_NAME = 'INDEX.md'
+INDEX_NOTE = '<!-- 由 zero-x scan.py catalog 產生，請勿手改 -->'
+
+
+def summary(path):
+    """一行用途：Markdown 取第一個標題，其他取檔頭註解或 docstring；取不到就留空。"""
+    if path.suffix.lower() not in TEXT | {'.py', '.sh'}:
+        return ''
+    text = read(path) or ''
+    if path.suffix.lower() in {'.md', '.mdx'}:
+        body = re.sub(r'\A---\n.*?\n---\n', '', text, flags=re.S)
+        m = re.search(r'^#\s+(.+?)\s*#*$', body, re.M)
+        return m.group(1) if m else ''
+    for line in text.splitlines()[:5]:
+        if line.startswith('#!') or not line.strip():
+            continue
+        m = re.match(r'\s*(?:#+|"""|\'\'\')\s*(.+?)(?:"""|\'\'\')?\s*$', line)
+        return m.group(1) if m else ''
+    return ''
+
+
+def catalog(entry):
+    scope = entry.parent
+    index = scope / INDEX_NAME
+    include_self = inside(scope, OWN)
+    records = inventory(scope, include_self)
+    records.pop(index, None)
+    edges, _ = graph(scope, records)
+    children = collections.defaultdict(list)
+    for e in edges:
+        if e.get('target_type') == 'file' and e['target'] not in children[e['source']]:
+            children[e['source']].append(e['target'])
+    first = entry.relative_to(scope).as_posix()
+    # 廣度優先決定深度；多處引用時列在最淺的上層，同深度則優先列在同名目錄的上層。
+    depth_of, parents, queue = {first: 0}, collections.defaultdict(list), collections.deque([first])
+    while queue:
+        node = queue.popleft()
+        for child in children[node]:
+            if child == INDEX_NAME:
+                continue
+            if child not in depth_of:
+                depth_of[child] = depth_of[node] + 1
+                queue.append(child)
+            if depth_of[child] == depth_of[node] + 1:
+                parents[child].append(node)
+    tree = collections.defaultdict(list)
+    for child, options in parents.items():
+        folder = Path(child).parent
+        tree[next((o for o in options if Path(o).with_suffix('') == folder), options[0])].append(child)
+    placed = set(depth_of) | {INDEX_NAME}
+
+    def item(rel, depth):
+        note = summary(scope / rel)
+        return '  ' * depth + f'- [{rel}](<{rel}>)' + (f'：{note}' if note else '')
+
+    lines = [INDEX_NOTE, '', '# 檔案目錄', '', '縮排表示從屬關係。找不到路、重構或檢查時才讀；規則以各檔案為準。', '']
+    stack = [(first, 0)]
+    while stack:
+        rel, depth = stack.pop()
+        lines.append(item(rel, depth))
+        stack.extend((c, depth + 1) for c in reversed(tree[rel]))
+    loose = [f.relative_to(scope).as_posix() for f in walk(scope, include_self)]
+    loose = [rel for rel in loose if rel not in placed]
+    if loose:
+        lines += ['', '## 未由入口指向', ''] + [item(rel, 0) for rel in loose]
+    return index, '\n'.join(lines) + '\n'
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['inventory', 'references', 'check-paths', 'impact'])
+    parser.add_argument('command', choices=['inventory', 'references', 'check-paths', 'impact', 'catalog'])
     parser.add_argument('--root', default='.', help='目標 repo 根目錄')
     parser.add_argument('--keyword', action='append', default=[], help='impact：可重複指定舊名稱或其他關鍵字（字面比對）')
     parser.add_argument('--json', action='store_true', help='輸出 JSON')
     parser.add_argument('--include-self', action='store_true', help='包含掃描器所屬 Skill')
+    parser.add_argument('--entry', help='catalog：入口檔案，例如 SKILL.md 或 docs/README.md')
+    parser.add_argument('--check', action='store_true', help='catalog：比對入口旁的 INDEX.md，不一致時回傳 1')
     args = parser.parse_args(argv)
+    if args.command == 'catalog':
+        entry = Path(args.entry).expanduser().resolve() if args.entry else None
+        if entry is None or not entry.is_file():
+            parser.error('catalog 需要 --entry 指向現有入口檔案')
+        index, text = catalog(entry)
+        if not args.check:
+            print(text, end='')
+            return 0
+        fresh = index.is_file() and read(index) == text
+        print('目錄是最新的。' if fresh else f'目錄不存在或已過期：{index}')
+        return int(not fresh)
     root = Path(args.root).expanduser().resolve()
     if not root.is_dir():
         parser.error('--root 必須是現有目錄')
