@@ -1,6 +1,7 @@
 ---
 name: ai-x
 hide: true
+disable-model-invocation: true
 description: 由不同底層模型提供一次獨立意見或反覆複審，適用於程式碼、diff、研究、分析、計畫、設計等成果。
 ---
 
