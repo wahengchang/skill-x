@@ -7,7 +7,6 @@
 | `ai-x` | 跨模型第二意見及反覆複審 |
 | `crew-x` | 多代理工作規劃與協調 |
 | `grill-me` | 逐輪追問並確認設計決策 |
-| `handoff` | 將對話整理成精簡可攜的交接文件，供新 Session、其他工具或同事接續 |
 | `say-x` | 整理寫給他人的訊息 |
 | `score-x` | 為指定能力選題並設計逐題評分規則 |
 | `zero-x` | 建立與整理 Skills、Agent 設定、指令入口及文件資訊架構 |
@@ -40,7 +39,7 @@ M2 桌面版的 `sync-helper` 每五分鐘檢查 GitHub `main`。兩台各自從
 
 ## 維護者評測工具
 
-[開發用 skills 速查指南](dev/README.md)說明如何安裝 Promptfoo、GEPA，以及如何選用固定版本的完整盲評工具。一般安裝只包含上表七項。
+[開發用 skills 速查指南](dev/README.md)說明如何安裝 Promptfoo、GEPA，以及如何選用固定版本的完整盲評工具。一般安裝只包含上表六項。
 
 [歷史評測報告](docs/benchmark-reports/README.md)收錄 Say-x 和 Score-x 的報告與離線重驗入口。
 

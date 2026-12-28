@@ -66,7 +66,7 @@ class SkillFrontmatterTests(unittest.TestCase):
                 self.assertTrue(meta.get('description'), f'Empty description in {skill_md}')
 
     def test_user_invoked_skills_disable_model_invocation(self):
-        for name in ('ai-x', 'grill-me', 'handoff', 'say-x'):
+        for name in ('ai-x', 'grill-me', 'say-x'):
             with self.subTest(skill=name):
                 meta = parse_frontmatter(SKILLS_DIR / name / 'SKILL.md')
                 self.assertEqual(meta.get('hide'), 'true')
