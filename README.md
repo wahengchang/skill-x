@@ -41,7 +41,7 @@ M2 桌面版的 `sync-helper` 每五分鐘檢查 GitHub `main`。兩台各自從
 
 [開發用 skills 速查指南](dev/README.md)說明如何安裝 Promptfoo、GEPA，以及如何選用固定版本的完整盲評工具。一般安裝只包含上表六項。
 
-[歷史評測報告](docs/benchmark-reports/README.md)收錄 Say-x 和 Score-x 的報告與離線重驗入口。
+[歷史評測報告](docs/benchmark-reports/README.md)收錄 Say-x 和 Score-x 的報告與離線重驗入口。[上游 skill 評估](docs/studies/poteto-how.md)比較 poteto/how 與現有 skills 的取捨。
 
 ## 授權
 
