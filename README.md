@@ -43,6 +43,8 @@ M2 桌面版的 `sync-helper` 每五分鐘檢查 GitHub `main`。兩台各自從
 
 [歷史評測報告](docs/benchmark-reports/README.md)收錄 Say-x 和 Score-x 的報告與離線重驗入口。
 
+[研究報告](docs/studies/README.md)收錄外部 skills 與設計方案的評估分析。
+
 ## 授權
 
 `crew-x` 隨附[原始 MIT 授權及署名](skills/crew-x/references/LICENSE.md)。開發工具的來源及授權見[速查指南](dev/README.md#上游來源)。其餘內容暫無額外授權聲明。
